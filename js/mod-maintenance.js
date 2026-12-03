@@ -106,9 +106,9 @@ window.KallaModMaintenance = (() => {
 
             <div class="form-grid">
               <div class="field">
-                <label for="mcCpkCustom">CPK Service Normal</label>
+                <label for="mcCpkCustom">CPK Service Normal (Bisa Edit Manual)</label>
                 <div class="input-wrap has-suffix">
-                  <input id="mcCpkCustom" type="number" placeholder="Auto kategori" />
+                  <input id="mcCpkCustom" type="number" placeholder="Auto saat pilih kategori" />
                   <span class="suffix">Rp/km</span>
                 </div>
               </div>
@@ -238,8 +238,8 @@ window.KallaModMaintenance = (() => {
             </div>
 
             <div class="callout" style="margin-top:0;margin-bottom:10px;">
-              <strong>Darimana Asumsi Dasar 55 km/hari?</strong><br/>
-              Mengacu pada standar garansi/kontrak kendaraan normal <strong>20.000 km/tahun</strong> (<code>20.000 &divide; 365 hari = 54,8 &approx; 55 km/hari</code> atau &plusmn; 1.667 km/bulan).<br/>
+              <strong>Patokan Standar Management &amp; Aturan Dealer (10.000 KM / 6 Bulan):</strong><br/>
+              Seluruh unit HO mengacu jadwal Dealer yaitu <strong>tiap 10.000 km atau 6 bulan</strong> (mana lebih dulu → <strong>min. 2&times;/thn tetap service walau KM belum tercapai</strong>). Dari sinilah muncul standar <strong>20.000 km/tahun</strong> (<code>20.000 &divide; 365 = 54,8 &approx; 55 km/hari</code>). Kalkulator ini mensimulasikan biaya jika habit user <strong>di atas standar 55 km/hari</strong> tersebut.<br/>
               <small style="color:var(--text-muted);">Batas Level: Normal &le;56 km/hr (&times;1.0) &bull; Medium 57–120 (&times;1.2) &bull; High 121–180 (&times;1.5) &bull; Very High &gt;180 km/hr (&times;2.0).</small>
             </div>
 
@@ -728,10 +728,10 @@ window.KallaModMaintenance = (() => {
       const lockedBanPenuh = lockedFullSwaps * (tireMode === 'per_set' ? tireQty : 1);
 
       const habitRefs = [
-        { label: 'Normal (Kota/Ringan)', kmDay: 55,  mult: 1.0 },
-        { label: 'Medium (100 km/hr)',   kmDay: 100, mult: 1.2 },
-        { label: 'High (Antar Kota/Site)', kmDay: 150, mult: 1.5 },
-        { label: 'Very High (Tol/Tambang)', kmDay: 220, mult: 2.0 }
+        { label: 'Standar Dealer (55 km/hr • 10rb/6bln)', kmDay: 55,  mult: 1.0 },
+        { label: 'Di Atas Standar — Medium (100 km/hr)',  kmDay: 100, mult: 1.2 },
+        { label: 'Di Atas Standar — High (150 km/hr)',    kmDay: 150, mult: 1.5 },
+        { label: 'Di Atas Standar — V.High (220 km/hr)',  kmDay: 220, mult: 2.0 }
       ];
       let habitRowsHtml = `
         <tr style="background:rgba(16,185,129,0.12);">
@@ -1255,8 +1255,8 @@ window.KallaModMaintenance = (() => {
       <h2>3. Ketentuan Teknis &amp; Dasar Asumsi</h2>
       <div class="notes-box">
         <ul>
-          <li><strong>Asal Asumsi Standar 55 km/hari:</strong> Mengacu pada pemakaian wajar kendaraan 20.000 km/tahun (&divide; 365 hari &approx; 54,8 km/hari). Level: Normal &le;56, Medium 57–120, High 121–180, Very High &gt;180 km/hari.</li>
-          <li><strong>Pola Biaya Periodik:</strong> Service mengikuti interval 10.000 KM / 6 bulan dan ban tiap 40.000 KM (bukan biaya tetap bulanan), sehingga total biaya sewa mengikuti KM aktual di lapangan.</li>
+          <li><strong>Patokan Management &amp; Aturan Dealer (55 km/hari):</strong> Mengacu jadwal wajib dealer kelipatan 10.000 km atau 6 bulan (min. 2&times;/thn tetap service walau KM belum tercapai) = 20.000 km/thn (&approx; 55 km/hari). Level: Normal &le;56, Medium 57–120, High 121–180, Very High &gt;180 km/hari.</li>
+          <li><strong>Simulasi Di Atas Standar &amp; Pola Periodik:</strong> Service mengikuti interval 10.000 KM / 6 bulan dan ban tiap 40.000 KM (bukan biaya rata bulanan), sehingga ketika habit user melampaui standar 55 km/hari, frekuensi service &amp; ban meningkat sesuai jarak tempuh aktual.</li>
           <li><strong>Acuan LPHS &amp; Ban:</strong> Angka di atas dihitung per 1 unit untuk masing-masing tipe. Apabila habit pemakaian user melebihi batas kuota LPHS, tim BD/Marketing dapat menyesuaikan budget service &amp; jatah ban sesuai rekomendasi habit.</li>
         </ul>
       </div>
@@ -1303,11 +1303,15 @@ window.KallaModMaintenance = (() => {
       btn.addEventListener('click', () => setMode(btn.getAttribute('data-mode')));
     });
 
+    function applyCategoryDefaults(key) {
+      const cat = CATEGORY_MAP[key];
+      if (!cat) return;
+      getEl('mcTireQty').value = cat.defaultTires;
+      getEl('mcCpkCustom').value = cat.cpkNormal;
+    }
+
     getEl('mcCategory').addEventListener('change', () => {
-      const cat = CATEGORY_MAP[getEl('mcCategory').value];
-      if (cat) {
-        getEl('mcTireQty').value = cat.defaultTires;
-      }
+      applyCategoryDefaults(getEl('mcCategory').value);
       computeMaintenance();
     });
 
@@ -1315,8 +1319,7 @@ window.KallaModMaintenance = (() => {
       tr.addEventListener('click', () => {
         const key = tr.getAttribute('data-pick-cat');
         getEl('mcCategory').value = key;
-        const cat = CATEGORY_MAP[key];
-        if (cat) getEl('mcTireQty').value = cat.defaultTires;
+        applyCategoryDefaults(key);
         computeMaintenance();
       });
     });
