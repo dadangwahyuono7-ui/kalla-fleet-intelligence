@@ -170,17 +170,27 @@ window.KallaModMaintenance = (() => {
               <div class="field">
                 <label for="mcKmYearNew">Estimasi KM / Tahun</label>
                 <div class="input-wrap has-suffix">
-                  <input id="mcKmYearNew" type="number" placeholder="20000" />
+                  <input id="mcKmYearNew" type="number" placeholder="20000" min="0" />
                   <span class="suffix">km/thn</span>
                 </div>
+                <div class="hint" id="mcKmYearHint">Default 20.000 km/thn (≈ 55 km/hari).</div>
               </div>
               <div class="field">
-                <label for="mcKmDayShortcut">Atau Isi KM / Hari (otomatis ×365)</label>
+                <label for="mcKmDayShortcut">Atau Isi KM / Hari (Maks 800)</label>
                 <div class="input-wrap has-suffix">
-                  <input id="mcKmDayShortcut" type="number" placeholder="Opsional: mis. 150" />
+                  <input id="mcKmDayShortcut" type="number" placeholder="Contoh: 55 atau 150" min="0" max="800" />
                   <span class="suffix">km/hr</span>
                 </div>
+                <div class="hint">Isi rata-rata km harian (wajar 20–300 km/hr).</div>
               </div>
+            </div>
+            <div class="callout danger" id="mcKmTypoGuard" style="display:none;margin-top:6px;"></div>
+            <div class="btn-row" style="margin-top:8px;">
+              <span class="hint" style="margin:0;">Preset cepat:</span>
+              <button type="button" class="btn btn-sm" data-km-yr="20000">20rb/thn (55/hr)</button>
+              <button type="button" class="btn btn-sm" data-km-yr="36500">36.5rb/thn (100/hr)</button>
+              <button type="button" class="btn btn-sm" data-km-yr="60000">60rb/thn (164/hr)</button>
+              <button type="button" class="btn btn-sm" data-km-yr="80000">80rb/thn (219/hr)</button>
             </div>
             <div class="callout">
               Multiplier level pemakaian: <strong>Normal ×1.0</strong> (&le;56 km/hr) &bull; <strong>Medium ×1.2</strong> (&le;120 km/hr) &bull; <strong>High ×1.5</strong> (&le;180 km/hr) &bull; <strong>Very High ×2.0</strong> (&gt;180 km/hr).
@@ -999,16 +1009,61 @@ window.KallaModMaintenance = (() => {
       computeMaintenance();
     });
 
+    getEl('mcKmYearNew').addEventListener('input', () => {
+      const y = num(getEl('mcKmYearNew').value);
+      getEl('mcKmTypoGuard').style.display = 'none';
+      getEl('mcKmDayShortcut').value = y > 0 ? Math.round(y / 365) : '';
+      getEl('mcKmYearHint').textContent = y > 0
+        ? `${formatNumber(y)} km/thn (≈ ${(y / 365).toFixed(1)} km/hari)`
+        : 'Default 20.000 km/thn (≈ 55 km/hari).';
+      computeMaintenance();
+    });
+
     getEl('mcKmDayShortcut').addEventListener('input', () => {
       const d = num(getEl('mcKmDayShortcut').value);
-      if (d > 0) getEl('mcKmYearNew').value = Math.round(d * 365);
+      const guard = getEl('mcKmTypoGuard');
+      if (d > 800) {
+        guard.style.display = 'block';
+        guard.innerHTML = `⚠️ Angka <strong>${formatNumber(d)}</strong> di kotak <strong>KM / Hari</strong> terlalu besar (setara ${formatNumber(d * 365)} km/thn!). Kemungkinan maksud Anda adalah <strong>${formatNumber(d)} km/Tahun</strong>. <button type="button" class="btn btn-sm btn-primary" id="mcMoveToYearBtn" style="margin-left:6px;">Pindahkan ke KM / Tahun</button>`;
+        const moveBtn = getEl('mcMoveToYearBtn');
+        if (moveBtn) {
+          moveBtn.addEventListener('click', () => {
+            getEl('mcKmYearNew').value = Math.round(d);
+            getEl('mcKmDayShortcut').value = Math.round(d / 365);
+            guard.style.display = 'none';
+            getEl('mcKmYearHint').textContent = `${formatNumber(Math.round(d))} km/thn (≈ ${(d / 365).toFixed(1)} km/hari)`;
+            computeMaintenance();
+          });
+        }
+        return; // Prevent absurd calculation from overwriting valid values
+      }
+      guard.style.display = 'none';
+      if (d > 0) {
+        const y = Math.round(d * 365);
+        getEl('mcKmYearNew').value = y;
+        getEl('mcKmYearHint').textContent = `${formatNumber(y)} km/thn (≈ ${d} km/hari)`;
+      } else {
+        getEl('mcKmYearNew').value = '';
+        getEl('mcKmYearHint').textContent = 'Default 20.000 km/thn (≈ 55 km/hari).';
+      }
       computeMaintenance();
+    });
+
+    document.querySelectorAll('[data-km-yr]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const y = num(btn.getAttribute('data-km-yr'));
+        getEl('mcKmYearNew').value = y;
+        getEl('mcKmDayShortcut').value = Math.round(y / 365);
+        getEl('mcKmTypoGuard').style.display = 'none';
+        getEl('mcKmYearHint').textContent = `${formatNumber(y)} km/thn (≈ ${(y / 365).toFixed(1)} km/hari)`;
+        computeMaintenance();
+      });
     });
 
     [
       'mcUnitName', 'mcOtr', 'mcLphsPct', 'mcDuration', 'mcLphsTireQuota', 'mcCpkCustom',
       'mcTirePrice', 'mcTireMode', 'mcTireQty', 'mcTireLife',
-      'mcLphsScope', 'mcMinSvcRule', 'mcKmYearNew',
+      'mcLphsScope', 'mcMinSvcRule',
       'mcOdo', 'mcUnitAge'
     ].forEach(id => {
       getEl(id).addEventListener('input', computeMaintenance);
