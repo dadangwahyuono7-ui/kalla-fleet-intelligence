@@ -47,6 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
     TAB_MODULES[tabKey]();
     try { localStorage.setItem('kallaActiveTabV2', tabKey); } catch {}
   }
+  window.KallaSwitchTab = switchTab;
 
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));

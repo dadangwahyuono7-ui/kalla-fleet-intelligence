@@ -1727,6 +1727,30 @@ window.KallaModMaintenance = (() => {
     mounted = true;
   }
 
-  return { init };
+  function loadFromHistori(payload) {
+    if (!payload) return;
+    if (!mounted) init('pane-maintenance');
+    setMode('new');
+    if (payload.unitName) getEl('mcUnitName').value = payload.unitName;
+    if (payload.categoryKey && CATEGORY_MAP[payload.categoryKey]) {
+      const cat = CATEGORY_MAP[payload.categoryKey];
+      getEl('mcCategory').value = payload.categoryKey;
+      getEl('mcTireQty').value = cat.defaultTires;
+      getEl('mcCpkCustom').value = cat.cpkNormal;
+      getEl('mcTirePrice').value = '';
+    }
+    if (payload.otr > 0) getEl('mcOtr').value = Math.round(payload.otr);
+    if (payload.kmYear > 0) {
+      const y = Math.round(payload.kmYear);
+      getEl('mcKmYearNew').value = y;
+      getEl('mcKmDayShortcut').value = Math.round(y / 365);
+      getEl('mcKmTypoGuard').style.display = 'none';
+      getEl('mcKmYearHint').textContent = `${formatNumber(y)} km/thn (≈ ${(y / 365).toFixed(1)} km/hari)`;
+    }
+    lphsPctManualOverride = false;
+    computeMaintenance();
+  }
+
+  return { init, loadFromHistori };
 })();
 
