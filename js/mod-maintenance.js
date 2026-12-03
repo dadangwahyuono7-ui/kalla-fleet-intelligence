@@ -346,28 +346,28 @@ window.KallaModMaintenance = (() => {
             <textarea id="mcWaText" class="wa-box" readonly></textarea>
             <div class="btn-row" style="margin-top:8px;">
               <button type="button" class="btn btn-primary" id="mcCopyWaBtn">Copy Brief Unit &amp; Kuota</button>
-              <button type="button" class="btn btn-gold" id="mcCopyMgmtBtn">Copy Memo Pertanggungjawaban ke Management</button>
+              <button type="button" class="btn btn-gold" id="mcCopyMgmtBtn">Copy Panduan BD &amp; Marketing</button>
             </div>
           </div>
 
-          <div class="card" id="mcMgmtCard" style="border-color:rgba(234,179,8,0.4);">
+          <div class="card" id="mcMgmtCard" style="border-color:rgba(16,185,129,0.38);">
             <div class="card-head">
               <div>
-                <div class="card-title">Fakta Teknis &amp; Syarat Investigasi Marketing <span class="tag gold">Brief Management</span></div>
-                <div class="card-sub">Landasan berbasis data kenapa service bersifat periodik (bukan bulanan flat) &amp; mengapa over-budget wajib diaudit dari habit KM awal.</div>
+                <div class="card-title">Panduan Hitung Mandiri BD &amp; Marketing <span class="tag green">Self-Service LPHS</span></div>
+                <div class="card-sub">Acuan standar agar tim BD &amp; Marketing dapat menghitung sendiri kebutuhan budget maintenance &amp; ban sesuai habit user tanpa harus menunggu manual.</div>
               </div>
             </div>
-            <div class="callout warn" style="margin-top:0;">
-              <strong>1. Service Bersifat Periodik (10.000 KM / 6 Bln) &amp; Ban per 40.000 KM — Bukan Bulanan Flat:</strong><br/>
-              Di akunting/LPHS budget sering dibagi rata bulanan, namun di operasional tagihan terjadi secara <em>periodik</em> mengikuti jarak tempuh &amp; keausan aktual.
+            <div class="callout" style="margin-top:0;">
+              <strong>1. Pola Biaya Periodik (10.000 KM / 6 Bln &amp; Ban 40.000 KM):</strong><br/>
+              Perhitungan maintenance mengikuti frekuensi periodik jarak tempuh &amp; keausan ban (bukan pengeluaran rata bulanan), sehingga total biaya sewa berbanding lurus dengan KM harian user.
             </div>
-            <div class="callout" style="margin-top:8px;">
-              <strong>2. Kewajiban Tim Marketing Investigasi Habit User Sebelum Deal Harga:</strong><br/>
-              Jika Maintenance tidak dilibatkan saat hitung harga awal dan Marketing memakai patokan 1% OTR selama masa sewa, tim Marketing wajib menginvestigasi <strong>KM/hari &amp; medan user</strong> atau mengunci klausul kuota maksimal KM di kontrak.
+            <div class="callout ok" style="margin-top:8px;">
+              <strong>2. Langkah Cek Habit User Sebelum Finalisasi Harga:</strong><br/>
+              Jika jarak tempuh user melebihi batas kuota 1% OTR, tim BD/Marketing cukup menanyakan estimasi <strong>KM/hari &amp; medan operasional</strong> lalu menyesuaikan budget menggunakan 4 pilihan level rekomendasi di atas.
             </div>
-            <div class="callout ok" id="mcMgmtDynamicBox" style="margin-top:8px;">
-              <strong>3. Bukti Pertanggungjawaban Berbasis Fakta:</strong><br/>
-              Pilih kategori &amp; isi OTR untuk membuat narasi fakta pertanggungjawaban spesifik unit ini.
+            <div class="callout warn" id="mcMgmtDynamicBox" style="margin-top:8px;">
+              <strong>3. Simulasi Cek Cepat BD &harr; User:</strong><br/>
+              Pilih kategori &amp; isi OTR untuk membuat kalimat cek cepat siap pakai dengan user.
             </div>
           </div>
         </div>
@@ -559,7 +559,7 @@ window.KallaModMaintenance = (() => {
       getEl('mcHabitRefTbody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-dim);">Belum ada referensi habit.</td></tr>';
       getEl('mcUsedTbody').innerHTML = '<tr><td colspan="2" style="text-align:center;color:var(--text-dim);">Belum ada perhitungan.</td></tr>';
       getEl('mcWaText').value = 'Pilih kategori & isi OTR unit untuk melihat kunci kuota KM LPHS & kebutuhan ban aktual.';
-      getEl('mcMgmtDynamicBox').innerHTML = '<strong>3. Bukti Pertanggungjawaban Berbasis Fakta:</strong><br/>Pilih kategori &amp; isi OTR untuk melihat angka batas kuota KM dan bukti fakta ke Management.';
+      getEl('mcMgmtDynamicBox').innerHTML = '<strong>3. Simulasi Cek Cepat BD &harr; User:</strong><br/>Pilih kategori &amp; isi OTR untuk membuat kalimat cek cepat siap pakai dengan user.';
       latestSnapshot = null;
       return;
     }
@@ -767,7 +767,7 @@ window.KallaModMaintenance = (() => {
         `📌 *KOMITMEN LPHS:* Budget ${lphsPct}% OTR selama ${years} thn (${formatRp(lphsBudgetTotal)}) hanya cukup untuk total jalan *${formatNumber(Math.round(maxKmContractLphs))} km* (${maxKmDayLphs.toFixed(1)} km/hari). Jika user jalan ${Math.round(kmDay)} km/hari (${formatNumber(totalKmContract)} km/${years} thn), jatah ban wajib *${Math.ceil(totalTirePcsContract)} pcs* dan budget/tarif wajib menyesuaikan.`
       ].join('\n');
 
-      getEl('mcMgmtDynamicBox').innerHTML = `<strong>3. Fakta Teknis Untuk Management (${esc(unitName)} • ${years} Thn):</strong><br/>Dengan budget LPHS ${lphsPct}% OTR (${formatRp(lphsBudgetTotal)} total), batas teknis maksimal hanya <strong>${maxKmDayLphs.toFixed(1)} km/hari</strong> (${formatNumber(Math.round(maxKmContractLphs))} km/${years} thn). Pada habit simulasi ${Math.round(kmDay)} km/hari (${formatNumber(totalKmContract)} km/${years} thn), kebutuhan riil service mencapai <strong>${formatRp(normalResult.svcTotal)}</strong> (${(normalResult.svcTotal / otr * 100).toFixed(2)}% OTR) dan ban butuh <strong>${totalTirePcsContract.toFixed(1)} pcs</strong> (vs jatah ${lphsTireQuota} ban). Artinya, selisih biaya berasal dari <strong>gap asumsi habit KM vs realita operasional</strong>, bukan sekadar inefisiensi Maintenance.`;
+      getEl('mcMgmtDynamicBox').innerHTML = `<strong>3. Simulasi Cek Cepat BD &harr; User (${esc(unitName)} • ${years} Thn):</strong><br/><em>&ldquo;Dengan budget standar ${lphsPct}% OTR (${formatRp(lphsBudgetTotal)} / ${years} thn), kuota optimal unit hanya <strong>${maxKmDayLphs.toFixed(1)} km/hari</strong> (${formatNumber(Math.round(maxKmContractLphs))} km). Jika habit pemakaian user di lapangan mencapai <strong>${Math.round(kmDay)} km/hari</strong> (${formatNumber(totalKmContract)} km / ${years} thn), maka estimasi budget service-nya menjadi <strong>${formatRp(normalResult.svcTotal)}</strong> (${(normalResult.svcTotal / otr * 100).toFixed(2)}% OTR) dan kebutuhan ban menjadi <strong>${totalTirePcsContract.toFixed(1)} pcs</strong> (${fullTireSwaps}× ganti penuh = ${fullTirePcs} ban vs jatah awal ${lphsTireQuota} ban).&rdquo;</em>`;
 
       latestSnapshot = {
         unitName,
@@ -858,7 +858,7 @@ window.KallaModMaintenance = (() => {
         `📌 *Catatan:* ${box.textContent}`
       ].join('\n');
 
-      getEl('mcMgmtDynamicBox').innerHTML = `<strong>3. Fakta Teknis Untuk Management (${esc(unitName)} • Used Car):</strong><br/>ODO aktual menunjukkan habit lapangan <strong>${Math.round(kmDay)} km/hari</strong> (${formatNumber(kmYear)} km/thn). Pada budget LPHS ${lphsPct}% OTR selama ${years} thn (${formatRp(lphsBudgetTotal)}), batas teknis maksimal hanya <strong>${maxKmDayLphs.toFixed(1)} km/hari</strong>. Selama ${years} thn kebutuhan service riil mencapai <strong>${formatRp(svcTotal)}</strong> (${(svcTotal / otr * 100).toFixed(2)}% OTR) + ban <strong>${totalTirePcsContract.toFixed(1)} pcs</strong>. Over-budget ini terbukti secara matematis berasal dari intensitas KM aktual di atas asumsi budget LPHS.`;
+      getEl('mcMgmtDynamicBox').innerHTML = `<strong>3. Simulasi Cek Cepat BD &harr; User (${esc(unitName)} • Used Car):</strong><br/><em>&ldquo;Berdasarkan ODO aktual, habit unit ini adalah <strong>${Math.round(kmDay)} km/hari</strong> (${formatNumber(kmYear)} km/thn). Pada plafon ${lphsPct}% OTR (${formatRp(lphsBudgetTotal)} / ${years} thn), kuota standarnya <strong>${maxKmDayLphs.toFixed(1)} km/hari</strong>. Dengan habit aktual tersebut, estimasi kebutuhan service ${years} thn adalah <strong>${formatRp(svcTotal)}</strong> (${(svcTotal / otr * 100).toFixed(2)}% OTR) dan kebutuhan ban <strong>${totalTirePcsContract.toFixed(1)} pcs</strong>.&rdquo;</em>`;
 
       latestSnapshot = {
         unitName,
@@ -1025,21 +1025,21 @@ window.KallaModMaintenance = (() => {
       const lockTxt = getEl('mcLockBanner').innerText || '';
       const dynTxt = getEl('mcMgmtDynamicBox').innerText || '';
       const memo = [
-        `📋 *MEMO FAKTA TEKNIS & PERTANGGUNGJAWABAN MAINTENANCE (KALLA TRANSPORT & LOGISTICS)*`,
+        `📋 *PANDUAN HITUNG MANDIRI BD & MARKETING – LPHS MAINTENANCE (KALLA)*`,
         cap,
         ``,
-        `1️⃣ *Prinsip Teknis Periodik (Bukan Bulanan Flat):*`,
-        `Biaya perawatan kendaraan dihitung secara periodik mengikuti jarak tempuh (kelipatan 10.000 KM / 6 bulan) & umur ban (tiap 40.000 KM), bukan biaya tetap bulanan.`,
+        `1️⃣ *Pola Biaya Periodik (Bukan Bulanan Flat):*`,
+        `Biaya service dihitung periodik mengikuti jarak tempuh (10.000 KM / 6 bulan) & ban tiap 40.000 KM, sehingga total biaya sewa berbanding lurus dengan habit KM harian user.`,
         ``,
-        `2️⃣ *Syarat Investigasi Habit User oleh Marketing Sebelum Deal Harga:*`,
-        `Apabila Maintenance tidak dilibatkan dalam penentuan harga awal dan penawaran mengacu pada plafon 1% OTR selama masa sewa, maka tim Marketing wajib menginvestigasi estimasi KM/hari & medan user — atau mengunci batas maksimal KM harian di kontrak.`,
+        `2️⃣ *Panduan Konfirmasi Habit User:*`,
+        `Jika estimasi jarak tempuh user melebihi kuota standar LPHS, tim BD/Marketing dapat memvalidasi KM/hari & medan operasional dengan user lalu memilih level rekomendasi (Normal / Medium / High / Very High) yang sesuai.`,
         ``,
-        `3️⃣ *Hasil Hitungan Fakta Lapangan:*`,
+        `3️⃣ *Simulasi & Kunci Kuota:*`,
         lockTxt,
         ``,
         dynTxt,
         ``,
-        `_Dokumen dihasilkan otomatis dari KALLA Fleet & Maintenance Intelligence Suite V2 (Maint. & Logistic Support)_`
+        `_Kalkulator Mandiri KALLA Fleet & Maintenance Intelligence Suite V2_`
       ].join('\n');
       copyText(memo);
     });
@@ -1070,14 +1070,14 @@ window.KallaModMaintenance = (() => {
           ${getEl('mcLockBanner').innerHTML}
         </div>
         <pre style="font-family:monospace;white-space:pre-wrap;background:#f8fafc;padding:12px;border:1px solid #cbd5e1;border-radius:6px;">${esc(getEl('mcWaText').value)}</pre>
-        <h2>Fakta Teknis &amp; Syarat Investigasi Marketing</h2>
-        <div style="background:#fffbeb;border:1px solid #fde68a;padding:10px;border-radius:6px;">
-          <p><strong>1. Service Bersifat Periodik (10.000 KM / 6 Bln) &amp; Ban per 40.000 KM — Bukan Bulanan Flat.</strong></p>
-          <p><strong>2. Kewajiban Tim Marketing Investigasi Habit User:</strong> Jika Maintenance tidak dilibatkan dalam penentuan harga awal dan menggunakan plafon 1% OTR selama masa sewa, tim Marketing wajib menginvestigasi KM/hari &amp; medan user atau mengunci batas kuota KM di kontrak.</p>
+        <h2>Panduan Hitung Mandiri BD &amp; Marketing</h2>
+        <div style="background:#f8fafc;border:1px solid #cbd5e1;padding:10px;border-radius:6px;">
+          <p><strong>1. Pola Biaya Periodik:</strong> Service berjalan periodik (10.000 KM / 6 Bln) &amp; ban tiap 40.000 KM — total biaya mengikuti KM aktual selama masa sewa.</p>
+          <p><strong>2. Validasi Habit User:</strong> Apabila pemakaian user melebihi batas kuota 1% OTR, tim BD/Marketing dapat mengonfirmasi KM/hari user lalu memilih level rekomendasi yang sesuai.</p>
           <p>${getEl('mcMgmtDynamicBox').innerHTML}</p>
         </div>
       `;
-      printDocument('Analisa LPHS, Kunci Kuota KM & Fakta Teknis Maintenance', html);
+      printDocument('Panduan Hitung Mandiri BD & Rekomendasi Maintenance', html);
     });
   }
 
