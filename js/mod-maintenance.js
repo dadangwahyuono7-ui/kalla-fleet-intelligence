@@ -15,6 +15,7 @@ window.KallaModMaintenance = (() => {
 
   let mode = 'new'; // 'new' | 'used' | 'habit'
   let mounted = false;
+  let lphsPctManualOverride = false;
 
   function renderMarkup(root) {
     root.innerHTML = `
@@ -38,8 +39,8 @@ window.KallaModMaintenance = (() => {
           <div class="card">
             <div class="card-head">
               <div>
-                <div class="card-title">Data Unit &amp; Plafon LPHS (1% OTR)</div>
-                <div class="card-sub">Pilih kategori &amp; isi harga OTR untuk kalkulasi biaya maintenance per 1 unit + batas komitmen KM LPHS.</div>
+                <div class="card-title">Data Unit &amp; Budget LPHS <span class="tag green">Auto 55 km/hr</span></div>
+                <div class="card-sub">Pilih kategori &amp; isi OTR untuk hitung otomatis % LPHS standar dealer (55 km/hr) &amp; simulasi habit user.</div>
               </div>
               <span class="tag">Per Merek</span>
             </div>
@@ -47,7 +48,7 @@ window.KallaModMaintenance = (() => {
             <div class="form-grid">
               <div class="field">
                 <label for="mcUnitName">Merek / Tipe Unit</label>
-                <input id="mcUnitName" type="text" placeholder="Contoh: Hilux 4x4 DC / Innova Reborn" />
+                <input id="mcUnitName" type="text" placeholder="Contoh: Hilux 4x4 DC / Innova" />
               </div>
               <div class="field">
                 <label for="mcCategory">Kategori Unit</label>
@@ -62,31 +63,33 @@ window.KallaModMaintenance = (() => {
               <div class="field">
                 <label for="mcOtr">Harga OTR Unit (1 Unit)</label>
                 <div class="input-wrap has-suffix">
-                  <input id="mcOtr" type="number" placeholder="Contoh: 100000000 atau 491000000" />
+                  <input id="mcOtr" type="number" placeholder="Contoh: 450000000" />
                   <span class="suffix">Rp</span>
                 </div>
-                <div class="hint" id="mcBudgetPreviewHint">Budget LPHS = 1% × OTR (Total selama masa sewa).</div>
+                <div class="hint" id="mcBudgetPreviewHint">Isi nominal OTR penuh (mis. 450000000).</div>
               </div>
               <div class="field">
                 <label for="mcLphsPct">Persentase Budget LPHS</label>
                 <div class="input-wrap has-suffix">
-                  <input id="mcLphsPct" type="number" value="1" step="0.1" min="0.1" />
+                  <input id="mcLphsPct" type="number" placeholder="Auto 55 km/hr" step="0.01" min="0.05" />
                   <span class="suffix">% OTR</span>
                 </div>
-                <div class="hint" id="mcLphsBasisHint">1% OTR total selama masa sewa.</div>
+                <div class="hint" id="mcLphsBasisHint">Terisi otomatis dari standar 55 km/hr (bisa edit manual).</div>
               </div>
             </div>
 
+            <div class="form-section-title">Kontrak &amp; Aturan LPHS</div>
+
             <div class="form-grid cols-3">
               <div class="field">
-                <label for="mcLphsBasis">Basis Hitung % LPHS</label>
+                <label for="mcLphsBasis">Basis % LPHS</label>
                 <select id="mcLphsBasis">
-                  <option value="total_contract" selected>Total Selama Sewa (1% total)</option>
-                  <option value="per_year">Per Tahun × Durasi (spt LPHS - DRAF)</option>
+                  <option value="total_contract" selected>Total Sewa (% kontrak)</option>
+                  <option value="per_year">Per Tahun × Durasi</option>
                 </select>
               </div>
               <div class="field">
-                <label for="mcDuration">Durasi Sewa (Tahun)</label>
+                <label for="mcDuration">Durasi Sewa</label>
                 <select id="mcDuration">
                   <option value="1">1 tahun</option>
                   <option value="2">2 tahun</option>
@@ -96,7 +99,7 @@ window.KallaModMaintenance = (() => {
                 </select>
               </div>
               <div class="field">
-                <label for="mcLphsTireQuota">Jatah Ban LPHS (Masa Sewa)</label>
+                <label for="mcLphsTireQuota">Jatah Ban LPHS</label>
                 <div class="input-wrap has-suffix">
                   <input id="mcLphsTireQuota" type="number" value="4" min="0" />
                   <span class="suffix">pcs</span>
@@ -106,11 +109,31 @@ window.KallaModMaintenance = (() => {
 
             <div class="form-grid">
               <div class="field">
-                <label for="mcCpkCustom">CPK Service Normal (Bisa Edit Manual)</label>
+                <label for="mcLphsScope">Acuan Plafon LPHS</label>
+                <select id="mcLphsScope">
+                  <option value="service_only" selected>Service saja masuk LPHS (Ban terpisah)</option>
+                  <option value="all">Service + Ban digabung ke LPHS</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="mcMinSvcRule">Aturan Service Dealer</label>
+                <select id="mcMinSvcRule">
+                  <option value="min_6mo">Wajib min. 2× / thn (10rb / 6 bln)</option>
+                  <option value="pure_km">Murni sesuai KM (tanpa min. 6 bln)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-section-title">Parameter CPK &amp; Ban</div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="mcCpkCustom">CPK Service Normal</label>
                 <div class="input-wrap has-suffix">
-                  <input id="mcCpkCustom" type="number" placeholder="Auto saat pilih kategori" />
+                  <input id="mcCpkCustom" type="number" placeholder="Auto kategori" />
                   <span class="suffix">Rp/km</span>
                 </div>
+                <div class="hint">Otomatis dari tabel CPK (bisa edit manual).</div>
               </div>
               <div class="field">
                 <label for="mcTirePrice">Harga Ban / 1 pcs (Satuan)</label>
@@ -118,7 +141,7 @@ window.KallaModMaintenance = (() => {
                   <input id="mcTirePrice" type="number" placeholder="Auto kategori" />
                   <span class="suffix">Rp/ban</span>
                 </div>
-                <div class="hint" id="mcTireSetHint">Isi harga 1 ban satuan (bukan harga 1 set).</div>
+                <div class="hint" id="mcTireSetHint">Isi harga 1 ban satuan (bukan 1 set).</div>
               </div>
             </div>
 
@@ -126,40 +149,23 @@ window.KallaModMaintenance = (() => {
               <div class="field">
                 <label for="mcTireMode">Metode Hitung Ban</label>
                 <select id="mcTireMode">
-                  <option value="per_set">Full Set (Jumlah ban × KM ÷ umur ban)</option>
-                  <option value="per_pcs">Standar Awal (1 pcs / umur ban)</option>
+                  <option value="per_set">Full Set (Qty × KM ÷ umur)</option>
+                  <option value="per_pcs">Standar Awal (1 pcs / umur)</option>
                 </select>
               </div>
               <div class="field">
-                <label for="mcTireQty">Jumlah Ban / Kendaraan</label>
+                <label for="mcTireQty">Jumlah Ban</label>
                 <div class="input-wrap has-suffix">
                   <input id="mcTireQty" type="number" value="4" min="2" max="22" />
                   <span class="suffix">pcs</span>
                 </div>
               </div>
               <div class="field">
-                <label for="mcTireLife">Umur Pakai Ban (SOP 40rb km)</label>
+                <label for="mcTireLife">Umur Pakai Ban</label>
                 <div class="input-wrap has-suffix">
                   <input id="mcTireLife" type="number" value="40000" step="5000" />
                   <span class="suffix">km</span>
                 </div>
-              </div>
-            </div>
-
-            <div class="form-grid">
-              <div class="field">
-                <label for="mcLphsScope">Acuan Plafon 1% OTR</label>
-                <select id="mcLphsScope">
-                  <option value="service_only" selected>Service saja masuk 1% OTR (Ban terpisah LPHS)</option>
-                  <option value="all">Service + Ban digabung ke 1% OTR</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="mcMinSvcRule">Aturan Service (10.000 KM / 6 Bulan)</label>
-                <select id="mcMinSvcRule">
-                  <option value="min_6mo">Wajib min. 2× / thn (6 bln = min. 20rb km/thn)</option>
-                  <option value="pure_km">Murni sesuai KM (tanpa minimum 6 bulanan)</option>
-                </select>
               </div>
             </div>
           </div>
@@ -603,27 +609,32 @@ window.KallaModMaintenance = (() => {
     const unitName = getEl('mcUnitName').value.trim() || '-';
     const catKey = getEl('mcCategory').value;
     const otr = num(getEl('mcOtr').value);
-    const lphsPct = Math.max(0.1, num(getEl('mcLphsPct').value) || 1);
     const lphsBasis = getEl('mcLphsBasis').value;
     const years = Math.max(1, num(getEl('mcDuration').value) || 3);
     const lphsTireQuota = Math.max(0, num(getEl('mcLphsTireQuota').value));
-    const targetPctTotal = lphsBasis === 'per_year' ? lphsPct * years : lphsPct;
 
     const cat = CATEGORY_MAP[catKey];
     document.querySelectorAll('#mcCpkStdBody tr[data-pick-cat]').forEach(tr => {
       tr.classList.toggle('selected', tr.getAttribute('data-pick-cat') === catKey);
     });
     if (!cat || otr <= 0) {
+      if (!lphsPctManualOverride) {
+        getEl('mcLphsPct').value = '';
+      }
+      const rawPct = num(getEl('mcLphsPct').value);
+      const dispTotalPct = rawPct > 0 ? (lphsBasis === 'per_year' ? rawPct * years : rawPct) : 0;
       getEl('mcUnitCaption').textContent = 'Pilih kategori unit dan isi harga OTR terlebih dahulu.';
-      getEl('mcLphsBasisHint').textContent = lphsBasis === 'per_year'
-        ? `${lphsPct}% OTR per tahun × ${years} thn = ${targetPctTotal.toFixed(1)}% total.`
-        : `${lphsPct}% OTR total selama ${years} tahun sewa.`;
-      getEl('mcBudgetPreviewHint').textContent = `Budget LPHS = ${targetPctTotal.toFixed(1)}% × OTR (Total ${years} tahun sewa).`;
+      getEl('mcLphsBasisHint').textContent = rawPct > 0
+        ? `Manual ${rawPct}% (${dispTotalPct.toFixed(2)}% total) • menunggu OTR & kategori.`
+        : 'Terisi otomatis dari standar 55 km/hr (bisa edit manual).';
+      getEl('mcBudgetPreviewHint').innerHTML = otr > 0
+        ? `OTR = <strong>${formatRp(otr)}</strong>${otr < 50000000 ? ' <span style="color:var(--kalla-amber);">(cek nol?)</span>' : ''}`
+        : 'Isi nominal OTR penuh (mis. 450000000).';
       getEl('mcKmBadge').textContent = 'KM/thn: -';
       const lockBannerEl = getEl('mcLockBanner');
       lockBannerEl.className = 'callout ok';
       lockBannerEl.innerHTML = '🔒 <strong>KUNCI STANDAR DEALER (10.000 KM / 6 BLN):</strong> Pilih kategori &amp; isi OTR untuk melihat biaya minimum wajib dealer (55 km/hari) vs plafon LPHS.';
-      getEl('mcLblTotalBudget').innerHTML = `Plafon LPHS (<span id="mcLblPct1">${targetPctTotal.toFixed(1)}</span>% OTR • ${years} Thn)`;
+      getEl('mcLblTotalBudget').innerHTML = `Plafon LPHS (<span id="mcLblPct1">${dispTotalPct.toFixed(2)}</span>% OTR • ${years} Thn)`;
       getEl('mcOutLphsTotal').textContent = 'Rp 0';
       getEl('mcLblDealerMin').textContent = 'Biaya Min. Dealer (10rb/6bln)';
       getEl('mcOutLphsBudget').innerHTML = 'Rp 0 <small>/kontrak</small>';
@@ -638,7 +649,7 @@ window.KallaModMaintenance = (() => {
       getEl('mcOutKmKontrak').innerHTML = '0 <small>km</small>';
       getEl('mcOutTireGap').innerHTML = '0 <small>pcs</small>';
       getEl('mcOutKmDay').innerHTML = '0 <small>km/hr</small>';
-      getEl('mcOutPctOtrLbl').textContent = `% OTR Selama ${years} Thn (vs LPHS ${targetPctTotal.toFixed(1)}%)`;
+      getEl('mcOutPctOtrLbl').textContent = `% OTR Selama ${years} Thn`;
       getEl('mcOutPctOtr').textContent = '0.00%';
       getEl('mcNewTbody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);">Belum ada perhitungan.</td></tr>';
       getEl('mcHabitRefTbody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-dim);">Belum ada referensi habit.</td></tr>';
@@ -657,19 +668,6 @@ window.KallaModMaintenance = (() => {
     const lphsScope = getEl('mcLphsScope').value;
     const minSvcRule = getEl('mcMinSvcRule').value;
 
-    getEl('mcTireSetHint').textContent = `Satuan ${formatRp(tirePrice)}/pcs → 1 set (${tireQty} ban) = ${formatRp(tirePrice * tireQty)}`;
-    getEl('mcLphsBasisHint').textContent = lphsBasis === 'per_year'
-      ? `${lphsPct}%/thn × ${years} thn = ${targetPctTotal.toFixed(1)}% total sewa (spt sheet LPHS - DRAF).`
-      : `${lphsPct}% OTR total selama ${years} tahun sewa.`;
-
-    const tireCostPerKm = (tireMode === 'per_set' ? tireQty : 1) * (tirePrice / tireLife);
-    const lphsBudgetTotal = otr * (targetPctTotal / 100);
-    const lphsBudgetYear = lphsBudgetTotal / years;
-    const cpkAgainstLphs = lphsScope === 'service_only' ? cpkBase : (cpkBase + tireCostPerKm);
-    const maxKmContractLphs = cpkAgainstLphs > 0 ? lphsBudgetTotal / cpkAgainstLphs : 0;
-    const maxKmYearLphs = maxKmContractLphs / years;
-    const maxKmDayLphs = maxKmContractLphs / (years * 365);
-
     // Kunci Standar Minimal Dealer: maks. 10.000 km / 6 bulan = 20.000 km/thn (~55 km/hari), min. 2x/thn service
     const dealerMaxKmDay = 55;
     const dealerMaxKmYear = 20000;
@@ -679,19 +677,50 @@ window.KallaModMaintenance = (() => {
     const dealerMinCostYear = lphsScope === 'service_only' ? dealerSvcObj.svcYear : (dealerSvcObj.svcYear + dealerTireObj.costYear);
     const dealerMinCostContract = dealerMinCostYear * years;
     const dealerMinPctOtr = otr > 0 ? (dealerMinCostContract / otr) * 100 : 0;
-    const dealerVsLphsGap = dealerMinCostContract - lphsBudgetTotal;
+    const dealerMinPctYear = otr > 0 ? (dealerMinCostYear / otr) * 100 : 0;
     const dealerBanContract = dealerTireObj.pcsYear * years;
     const dealerFullSwaps = Math.floor(dealerMaxKmContract / tireLife);
     const dealerFullBan = dealerFullSwaps * (tireMode === 'per_set' ? tireQty : 1);
 
-    getEl('mcBudgetPreviewHint').textContent = `Plafon ${years} thn = ${formatRp(lphsBudgetTotal)} vs Min. Dealer = ${formatRp(dealerMinCostContract)} (${dealerMinPctOtr.toFixed(2)}% OTR)`;
-    getEl('mcUnitCaption').textContent = `${unitName} (${cat.label}) • OTR: ${formatRp(otr)} • Plafon ${targetPctTotal.toFixed(1)}%: ${formatRp(lphsBudgetTotal)} | Min. Dealer (10rb/6bln): ${formatRp(dealerMinCostContract)} (${dealerMinPctOtr.toFixed(2)}% OTR)`;
-    getEl('mcLblTotalBudget').innerHTML = `Plafon LPHS (<span id="mcLblPct1">${targetPctTotal.toFixed(1)}</span>% OTR • ${years} Thn)`;
+    // Auto-fill Persentase Budget LPHS from 55 km/hr standard unless manually overridden by user
+    const recommendedLphsPct = lphsBasis === 'per_year' ? dealerMinPctYear : dealerMinPctOtr;
+    if (!lphsPctManualOverride) {
+      getEl('mcLphsPct').value = recommendedLphsPct.toFixed(2);
+    }
+    const lphsPct = Math.max(0.01, num(getEl('mcLphsPct').value) || recommendedLphsPct);
+    const targetPctTotal = lphsBasis === 'per_year' ? lphsPct * years : lphsPct;
+
+    getEl('mcTireSetHint').textContent = `Satuan ${formatRp(tirePrice)} → 1 set (${tireQty} ban) = ${formatRp(tirePrice * tireQty)}`;
+    if (!lphsPctManualOverride) {
+      getEl('mcLphsBasisHint').innerHTML = `<span style="color:var(--kalla-emerald-bright);">Auto 55 km/hr</span> (${targetPctTotal.toFixed(2)}%/${years} thn) &bull; bisa edit manual`;
+    } else {
+      getEl('mcLphsBasisHint').innerHTML = `Manual (${targetPctTotal.toFixed(2)}%/${years} thn) &bull; <button type="button" class="link-btn" id="mcResetLphsPctBtn">Reset Auto (${recommendedLphsPct.toFixed(2)}%)</button>`;
+    }
+
+    const tireCostPerKm = (tireMode === 'per_set' ? tireQty : 1) * (tirePrice / tireLife);
+    const lphsBudgetTotal = otr * (targetPctTotal / 100);
+    const lphsBudgetYear = lphsBudgetTotal / years;
+    const cpkAgainstLphs = lphsScope === 'service_only' ? cpkBase : (cpkBase + tireCostPerKm);
+    const maxKmContractLphs = cpkAgainstLphs > 0 ? lphsBudgetTotal / cpkAgainstLphs : 0;
+    const maxKmYearLphs = maxKmContractLphs / years;
+    const maxKmDayLphs = maxKmContractLphs / (years * 365);
+
+    const rawDealerGap = dealerMinCostContract - lphsBudgetTotal;
+    const isGapNegligible = !lphsPctManualOverride || Math.abs(rawDealerGap) <= otr * 0.0002;
+    const dealerVsLphsGap = isGapNegligible ? 0 : rawDealerGap;
+
+    getEl('mcBudgetPreviewHint').innerHTML = `OTR = <strong>${formatRp(otr)}</strong>${otr < 50000000 ? ' <span style="color:var(--kalla-amber);">(cek nol?)</span>' : ''}`;
+    getEl('mcUnitCaption').textContent = `${unitName} (${cat.label}) • OTR: ${formatRp(otr)} • Budget LPHS ${targetPctTotal.toFixed(2)}%: ${formatRp(lphsBudgetTotal)} | Min. Dealer (55 km/hr): ${formatRp(dealerMinCostContract)} (${dealerMinPctOtr.toFixed(2)}% OTR)`;
+    getEl('mcLblTotalBudget').innerHTML = `Plafon LPHS (<span id="mcLblPct1">${targetPctTotal.toFixed(2)}</span>% OTR • ${years} Thn)`;
     getEl('mcOutLphsTotal').innerHTML = `${formatRp(lphsBudgetTotal)} <small>(${formatRp(lphsBudgetYear)}/thn)</small>`;
     getEl('mcLblDealerMin').textContent = `Biaya Min. Dealer (${dealerMinPctOtr.toFixed(2)}% OTR)`;
-    getEl('mcOutLphsBudget').innerHTML = dealerVsLphsGap > 0
-      ? `${formatRp(dealerMinCostContract)} <small style="color:var(--kalla-red);">Kurang ${formatRp(dealerVsLphsGap)} vs LPHS</small>`
-      : `${formatRp(dealerMinCostContract)} <small style="color:var(--kalla-emerald-bright);">Masuk plafon (sisa ${formatRp(Math.abs(dealerVsLphsGap))})</small>`;
+    if (dealerVsLphsGap > 0) {
+      getEl('mcOutLphsBudget').innerHTML = `${formatRp(dealerMinCostContract)} <small style="color:var(--kalla-red);">Kurang ${formatRp(dealerVsLphsGap)} vs LPHS</small>`;
+    } else if (dealerVsLphsGap === 0) {
+      getEl('mcOutLphsBudget').innerHTML = `${formatRp(dealerMinCostContract)} <small style="color:var(--kalla-emerald-bright);">Pas Standar Dealer (55 km/hr)</small>`;
+    } else {
+      getEl('mcOutLphsBudget').innerHTML = `${formatRp(dealerMinCostContract)} <small style="color:var(--kalla-emerald-bright);">Masuk plafon (sisa ${formatRp(Math.abs(dealerVsLphsGap))})</small>`;
+    }
     getEl('mcOutMaxKmDay').innerHTML = `&le; ${dealerMaxKmDay} <small>km/hr (10rb/6bln)</small>`;
     getEl('mcLblMaxKmContract').textContent = `🔒 Kunci Total KM (${years} Thn)`;
     getEl('mcOutMaxKmContract').innerHTML = `${formatNumber(dealerMaxKmContract)} <small>km (20rb/thn)</small>`;
@@ -700,7 +729,12 @@ window.KallaModMaintenance = (() => {
     const tireLockDay = tireLockKm / years / 365;
     const lockBannerEl = getEl('mcLockBanner');
     lockBannerEl.className = `callout ${dealerVsLphsGap > 0 ? 'warn' : 'ok'}`;
-    lockBannerEl.innerHTML = `🔒 <strong>KUNCI KONTRAK STANDAR DEALER (Maks. 10.000 km / 6 bulan &approx; ${dealerMaxKmDay} km/hari &bull; Total ${formatNumber(dealerMaxKmContract)} km / ${years} thn):</strong> Service berkala wajib minimal 2&times;/thn (20.000 km/thn &times; CPK ${formatRp(cpkAgainstLphs)}) membutuhkan biaya minimum <strong>${formatRp(dealerMinCostContract)}</strong> (<strong>${dealerMinPctOtr.toFixed(2)}% OTR</strong> &approx; ${formatRp(dealerMinCostYear)}/thn). <br><small style="color:#cbd5e1;">Perbandingan vs Plafon LPHS ${targetPctTotal.toFixed(1)}% OTR (${formatRp(lphsBudgetTotal)}): ${dealerVsLphsGap > 0 ? `<strong style="color:#fca5a5;">Plafon LPHS KURANG ${formatRp(dealerVsLphsGap)}</strong> untuk menutup jadwal wajib 6 bulanan (secara teori CPK tanpa jadwal 6 bln, plafon ${targetPctTotal.toFixed(1)}% hanya setara ${maxKmDayLphs.toFixed(1)} km/hr = ${formatNumber(Math.round(maxKmContractLphs))} km)` : `<strong style="color:#6ee7b7;">Plafon LPHS CUKUP</strong> menutup biaya minimal dealer (sisa ${formatRp(Math.abs(dealerVsLphsGap))})`}. Jatah ${lphsTireQuota} ban (@ ${formatNumber(tireLife)} km/ganti) = maks. ${formatNumber(Math.round(tireLockKm))} km / ${years} thn (&approx; ${tireLockDay.toFixed(1)} km/hr).</small>`;
+    const lphsCompareText = dealerVsLphsGap > 0
+      ? `<strong style="color:#fca5a5;">Plafon LPHS ${targetPctTotal.toFixed(2)}% KURANG ${formatRp(dealerVsLphsGap)}</strong> untuk menutup jadwal wajib 6 bulanan (secara teori CPK tanpa jadwal 6 bln, plafon ${targetPctTotal.toFixed(2)}% hanya setara ${maxKmDayLphs.toFixed(1)} km/hr = ${formatNumber(Math.round(maxKmContractLphs))} km)`
+      : (dealerVsLphsGap === 0
+        ? `<strong style="color:#6ee7b7;">Budget LPHS ${targetPctTotal.toFixed(2)}% (${formatRp(lphsBudgetTotal)}) otomatis mengunci di Standar Dealer 55 km/hr</strong>`
+        : `<strong style="color:#6ee7b7;">Plafon LPHS ${targetPctTotal.toFixed(2)}% CUKUP</strong> menutup biaya minimal dealer (sisa ${formatRp(Math.abs(dealerVsLphsGap))})`);
+    lockBannerEl.innerHTML = `🔒 <strong>KUNCI KONTRAK STANDAR DEALER (Maks. 10.000 km / 6 bulan &approx; ${dealerMaxKmDay} km/hari &bull; Total ${formatNumber(dealerMaxKmContract)} km / ${years} thn):</strong> Service berkala wajib minimal 2&times;/thn (20.000 km/thn &times; CPK ${formatRp(cpkAgainstLphs)}) membutuhkan biaya minimum <strong>${formatRp(dealerMinCostContract)}</strong> (<strong>${dealerMinPctOtr.toFixed(2)}% OTR</strong> &approx; ${formatRp(dealerMinCostYear)}/thn). <br><small style="color:#cbd5e1;">Status Budget LPHS: ${lphsCompareText}. Jatah ${lphsTireQuota} ban (@ ${formatNumber(tireLife)} km/ganti) = maks. ${formatNumber(Math.round(tireLockKm))} km / ${years} thn (&approx; ${tireLockDay.toFixed(1)} km/hr).</small>`;
 
     if (mode === 'new') {
       const kmInput = num(getEl('mcKmYearNew').value);
@@ -746,7 +780,7 @@ window.KallaModMaintenance = (() => {
       // Realistic field habit reference matrix: Dealer Standard Lock row first (10rb km / 6 bln = 55 km/hr), then above-standard tiers
       const gapBanDealer = dealerBanContract - lphsTireQuota;
       const dealerStatusNotes = [];
-      if (dealerVsLphsGap > 0) dealerStatusNotes.push(`Butuh +${formatRp(dealerVsLphsGap)} vs ${targetPctTotal.toFixed(1)}% LPHS`);
+      if (dealerVsLphsGap > 0) dealerStatusNotes.push(`Butuh +${formatRp(dealerVsLphsGap)} vs ${targetPctTotal.toFixed(2)}% LPHS`);
       if (gapBanDealer > 0.5) dealerStatusNotes.push(`Kurang ${gapBanDealer.toFixed(1)} pcs ban`);
 
       const habitRefs = [
@@ -1417,8 +1451,29 @@ window.KallaModMaintenance = (() => {
       });
     });
 
+    getEl('mcLphsPct').addEventListener('input', () => {
+      const v = getEl('mcLphsPct').value.trim();
+      lphsPctManualOverride = v !== '';
+      computeMaintenance();
+    });
+    getEl('mcLphsPct').addEventListener('change', () => {
+      const v = getEl('mcLphsPct').value.trim();
+      lphsPctManualOverride = v !== '';
+      computeMaintenance();
+    });
+
+    const resetLphsAuto = e => {
+      if (e.target && e.target.id === 'mcResetLphsPctBtn') {
+        if (e.type === 'mousedown') e.preventDefault(); // Prevent blur from rebuilding the button mid-click
+        lphsPctManualOverride = false;
+        computeMaintenance();
+      }
+    };
+    getEl('mcLphsBasisHint').addEventListener('mousedown', resetLphsAuto);
+    getEl('mcLphsBasisHint').addEventListener('click', resetLphsAuto);
+
     [
-      'mcUnitName', 'mcOtr', 'mcLphsPct', 'mcLphsBasis', 'mcDuration', 'mcLphsTireQuota', 'mcCpkCustom',
+      'mcUnitName', 'mcOtr', 'mcLphsBasis', 'mcDuration', 'mcLphsTireQuota', 'mcCpkCustom',
       'mcTirePrice', 'mcTireMode', 'mcTireQty', 'mcTireLife',
       'mcLphsScope', 'mcMinSvcRule',
       'mcOdo', 'mcUnitAge'
