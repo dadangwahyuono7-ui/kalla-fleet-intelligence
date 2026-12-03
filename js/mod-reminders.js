@@ -43,18 +43,18 @@ window.KallaModReminders = (() => {
         <div class="kpi-card accent-green"><div class="kpi-label">Grand Total Semua</div><div class="kpi-value num" id="srNominalAll">Rp 0</div></div>
       </div>
 
-      <div class="grid-2" style="grid-template-columns:0.9fr 1.5fr;">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <div class="card-title">Input Reminder Surat / KIR</div>
-              <div class="card-sub" id="srFormMode">Mode: Tambah Baru</div>
-            </div>
-            <span class="tag green">Pajak &amp; KIR</span>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Input &amp; Import Reminder Surat / KIR</div>
+            <div class="card-sub" id="srFormMode">Mode: Tambah Baru</div>
           </div>
+          <span class="tag green">Pajak &amp; KIR</span>
+        </div>
+        <div class="grid-equal" style="align-items:start;">
           <form id="srForm">
-            <div class="field"><label for="srUnit">Nama Unit / Customer</label><input id="srUnit" type="text" required placeholder="Contoh: Avanza / PT JMTO" /></div>
-            <div class="form-grid">
+            <div class="form-grid cols-3">
+              <div class="field"><label for="srUnit">Nama Unit / Customer</label><input id="srUnit" type="text" required placeholder="Contoh: Avanza / PT JMTO" /></div>
               <div class="field"><label for="srPlate">No. Polisi</label><input id="srPlate" type="text" required placeholder="L 1234 XX" /></div>
               <div class="field">
                 <label for="srDocType">Jenis Surat</label>
@@ -67,60 +67,61 @@ window.KallaModReminders = (() => {
                 </select>
               </div>
             </div>
-            <div class="form-grid">
+            <div class="form-grid cols-3" style="align-items:end;">
               <div class="field"><label for="srDueDate">Tanggal Jatuh Tempo</label><input id="srDueDate" type="date" required /></div>
               <div class="field"><label for="srAmount">Estimasi Biaya (Rp)</label><input id="srAmount" type="number" min="0" placeholder="0" /></div>
-            </div>
-            <div class="btn-row" style="margin-top:8px;">
-              <button type="submit" class="btn btn-primary">Simpan Data</button>
-              <button type="button" class="btn" id="srCancelBtn">Batal Edit</button>
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary">Simpan Data</button>
+                <button type="button" class="btn" id="srCancelBtn">Batal Edit</button>
+              </div>
             </div>
           </form>
 
-          <hr style="border:none;border-top:1px solid var(--border-subtle);margin:14px 0;" />
-          <div class="card-title" style="font-size:12.5px;margin-bottom:6px;">Import Massal (CSV / Excel)</div>
-          <div class="hint" style="margin-bottom:6px;">Auto-deteksi kolom header atau urutan: Unit, Plat, Jenis, Jatuh Tempo, Nominal.</div>
-          <div class="btn-row" style="flex-wrap:wrap;gap:6px;">
-            <input type="file" id="srCsvInput" accept=".csv,.xlsx,.xls" />
-            <button type="button" class="btn btn-sm" id="srTemplateBtn">Download Template CSV</button>
-            <button type="button" class="btn btn-sm btn-danger" id="srClearBtn">Kosongkan Semua</button>
+          <div style="border-left:1px solid var(--border-subtle);padding-left:16px;">
+            <div class="card-title" style="font-size:12.5px;margin-bottom:4px;">Import Massal (CSV / Excel)</div>
+            <div class="hint" style="margin-bottom:8px;">Auto-deteksi kolom header atau urutan: Unit, Plat, Jenis, Jatuh Tempo, Nominal.</div>
+            <div class="btn-row" style="flex-wrap:wrap;gap:6px;">
+              <input type="file" id="srCsvInput" accept=".csv,.xlsx,.xls" style="max-width:300px;" />
+              <button type="button" class="btn btn-sm" id="srTemplateBtn">Download Template CSV</button>
+              <button type="button" class="btn btn-sm btn-danger" id="srClearBtn">Kosongkan Semua</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Daftar Monitoring Surat &amp; KIR</div>
+            <div class="card-sub" id="srSummarySub">Total: 0</div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm btn-primary" id="srCopyWaBtn">Copy Urgent WA</button>
+            <button type="button" class="btn btn-sm btn-gold" id="srExportCsvBtn">Export &le;60 Hr CSV</button>
+            <button type="button" class="btn btn-sm btn-gold" id="srExportPdfBtn">Download PDF</button>
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <div class="card-title">Daftar Monitoring Surat &amp; KIR</div>
-              <div class="card-sub" id="srSummarySub">Total: 0</div>
-            </div>
-            <div class="btn-row">
-              <button type="button" class="btn btn-sm btn-primary" id="srCopyWaBtn">Copy Urgent WA</button>
-              <button type="button" class="btn btn-sm btn-gold" id="srExportCsvBtn">Export &le;60 Hr CSV</button>
-              <button type="button" class="btn btn-sm btn-gold" id="srExportPdfBtn">Download PDF</button>
-            </div>
-          </div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <input type="text" id="srSearch" placeholder="Cari Unit, Plat, atau Jenis..." />
+          <select id="srStatusFilter">
+            <option value="">Semua Status</option>
+            <option value="late">TELAT</option>
+            <option value="urgent">MENDESAK (&le;30 hr)</option>
+            <option value="warn">WASPADA (31–60 hr)</option>
+            <option value="ok">AMAN (&gt;60 hr)</option>
+          </select>
+        </div>
 
-          <div class="form-grid" style="margin-bottom:10px;">
-            <input type="text" id="srSearch" placeholder="Cari Unit, Plat, atau Jenis..." />
-            <select id="srStatusFilter">
-              <option value="">Semua Status</option>
-              <option value="late">TELAT</option>
-              <option value="urgent">MENDESAK (&le;30 hr)</option>
-              <option value="warn">WASPADA (31–60 hr)</option>
-              <option value="ok">AMAN (&gt;60 hr)</option>
-            </select>
-          </div>
-
-          <div class="table-wrap" style="max-height:460px;">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th><th>Unit</th><th>Plat</th><th>Jenis</th><th>Jatuh Tempo</th><th>Sisa Hari</th><th>Status</th><th class="num">Nominal</th><th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="srTbody"></tbody>
-            </table>
-          </div>
+        <div class="table-wrap" style="max-height:70vh;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Unit</th><th>Plat</th><th>Jenis</th><th>Jatuh Tempo</th><th>Sisa Hari</th><th>Status</th><th class="num">Nominal</th><th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="srTbody"></tbody>
+          </table>
         </div>
       </div>
     `;
@@ -172,16 +173,18 @@ window.KallaModReminders = (() => {
       <tr class="${r.st.rowCls}">
         <td>${i + 1}</td>
         <td>${esc(r.unitName)}</td>
-        <td><strong>${esc(r.plateNumber)}</strong></td>
-        <td>${esc(r.docType)}</td>
-        <td>${formatDateId(r.dueDate)}</td>
-        <td>${fmtDaysText(r.days)}</td>
-        <td><span class="badge ${r.st.cls}">${r.st.label}</span></td>
-        <td class="num">${r.amount ? formatRp(r.amount) : '-'}</td>
-        <td class="btn-row" style="gap:4px;flex-wrap:nowrap;">
-          <button type="button" class="btn btn-sm btn-primary" data-sr-renew="${esc(r.id)}" title="Perpanjang masa berlaku otomatis">Perpanjang</button>
-          <button type="button" class="btn btn-sm" data-sr-edit="${esc(r.id)}">Edit</button>
-          <button type="button" class="btn btn-sm btn-danger" data-sr-del="${esc(r.id)}">Hapus</button>
+        <td class="nowrap"><strong>${esc(r.plateNumber)}</strong></td>
+        <td class="nowrap">${esc(r.docType)}</td>
+        <td class="nowrap">${formatDateId(r.dueDate)}</td>
+        <td class="nowrap">${fmtDaysText(r.days)}</td>
+        <td class="nowrap"><span class="badge ${r.st.cls}">${r.st.label}</span></td>
+        <td class="num nowrap">${r.amount ? formatRp(r.amount) : '-'}</td>
+        <td class="nowrap">
+          <div class="btn-row" style="gap:4px;flex-wrap:nowrap;">
+            <button type="button" class="btn btn-sm btn-primary" data-sr-renew="${esc(r.id)}" title="Perpanjang masa berlaku otomatis">Perpanjang</button>
+            <button type="button" class="btn btn-sm" data-sr-edit="${esc(r.id)}">Edit</button>
+            <button type="button" class="btn btn-sm btn-danger" data-sr-del="${esc(r.id)}">Hapus</button>
+          </div>
         </td>
       </tr>
     `).join('');
@@ -409,79 +412,80 @@ window.KallaModReminders = (() => {
         <div class="kpi-card accent-green"><div class="kpi-label">Total Armada Dimonitor</div><div class="kpi-value num" id="svCountAll">0</div></div>
       </div>
 
-      <div class="grid-2" style="grid-template-columns:0.9fr 1.5fr;">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <div class="card-title">Input Reminder Service</div>
-              <div class="card-sub" id="svFormMode">Mode: Tambah Baru</div>
-            </div>
-            <span class="tag green">10K KM / 6 Bln</span>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Input &amp; Sinkron Reminder Service</div>
+            <div class="card-sub" id="svFormMode">Mode: Tambah Baru</div>
           </div>
+          <span class="tag green">10K KM / 6 Bln</span>
+        </div>
+        <div class="grid-equal" style="align-items:start;">
           <form id="svForm">
-            <div class="form-grid">
+            <div class="form-grid cols-3">
               <div class="field"><label for="svUnit">Customer / Nama Unit</label><input id="svUnit" type="text" required placeholder="PT JMTO / Avanza" /></div>
               <div class="field"><label for="svPlate">No. Polisi</label><input id="svPlate" type="text" required placeholder="B 9123 KLA" /></div>
-            </div>
-            <div class="form-grid">
               <div class="field"><label for="svLastKm">KM Service Terakhir</label><input id="svLastKm" type="number" required placeholder="45000" /></div>
-              <div class="field"><label for="svLastDate">Tanggal Service Terakhir</label><input id="svLastDate" type="date" required /></div>
             </div>
-            <div class="form-grid cols-3">
-              <div class="field"><label for="svIntKm">Interval KM</label><input id="svIntKm" type="number" value="10000" /></div>
-              <div class="field"><label for="svIntMonths">Interval Bln</label><input id="svIntMonths" type="number" value="6" /></div>
-              <div class="field"><label for="svDailyKm">Est. KM/Hari</label><input id="svDailyKm" type="number" value="55" /></div>
-            </div>
-            <div class="btn-row" style="margin-top:8px;">
-              <button type="submit" class="btn btn-primary">Simpan Data</button>
-              <button type="button" class="btn" id="svCancelBtn">Batal Edit</button>
+            <div class="form-grid cols-3" style="align-items:end;">
+              <div class="field"><label for="svLastDate">Tgl Service Terakhir</label><input id="svLastDate" type="date" required /></div>
+              <div class="form-grid cols-3" style="grid-template-columns:1.35fr 0.8fr 0.85fr;gap:8px;">
+                <div class="field"><label for="svIntKm">Int. KM</label><input id="svIntKm" type="number" value="10000" /></div>
+                <div class="field"><label for="svIntMonths">Int. Bln</label><input id="svIntMonths" type="number" value="6" /></div>
+                <div class="field"><label for="svDailyKm">KM/Hr</label><input id="svDailyKm" type="number" value="55" /></div>
+              </div>
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary">Simpan Data</button>
+                <button type="button" class="btn" id="svCancelBtn">Batal Edit</button>
+              </div>
             </div>
           </form>
 
-          <hr style="border:none;border-top:1px solid var(--border-subtle);margin:14px 0;" />
-          <div class="card-title" style="font-size:12.5px;margin-bottom:6px;">Sinkron Otomatis dari Odoo RPR / Excel SPK</div>
-          <div class="hint" style="margin-bottom:8px;">Bisa langsung upload <strong>Repair Job Card (.xlsx)</strong> Odoo atau tarik otomatis data PM terakhir dari Tab 2!</div>
-          <div class="btn-row" style="flex-wrap:wrap;gap:6px;">
-            <button type="button" class="btn btn-sm btn-primary" id="svSyncTab2Btn">&#9889; Tarik Data dari Tab 2 (RPR)</button>
-            <input type="file" id="svCsvInput" accept=".csv,.xlsx,.xls" />
-            <button type="button" class="btn btn-sm btn-danger" id="svClearBtn">Reset Semua</button>
+          <div style="border-left:1px solid var(--border-subtle);padding-left:16px;">
+            <div class="card-title" style="font-size:12.5px;margin-bottom:4px;">Sinkron Otomatis dari Odoo RPR / Excel SPK</div>
+            <div class="hint" style="margin-bottom:8px;">Bisa langsung upload <strong>Repair Job Card (.xlsx)</strong> Odoo atau tarik otomatis data PM terakhir dari Tab 2!</div>
+            <div class="btn-row" style="flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-sm btn-primary" id="svSyncTab2Btn">&#9889; Tarik Data dari Tab 2 (RPR)</button>
+              <input type="file" id="svCsvInput" accept=".csv,.xlsx,.xls" style="max-width:290px;" />
+              <button type="button" class="btn btn-sm btn-danger" id="svClearBtn">Reset Semua</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Jadwal Service Berkala (Mana Lebih Dulu: 10.000 KM / 6 Bln)</div>
+            <div class="card-sub" id="svSummarySub">Total: 0</div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm btn-primary" id="svCopyWaBtn">Copy Urgent WA</button>
+            <button type="button" class="btn btn-sm btn-gold" id="svExportCsvBtn">Export Non-Aman CSV</button>
+            <button type="button" class="btn btn-sm btn-gold" id="svExportPdfBtn">Download PDF</button>
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <div class="card-title">Jadwal Service Berkala (Mana Lebih Dulu: 10.000 KM / 6 Bln)</div>
-              <div class="card-sub" id="svSummarySub">Total: 0</div>
-            </div>
-            <div class="btn-row">
-              <button type="button" class="btn btn-sm btn-primary" id="svCopyWaBtn">Copy Urgent WA</button>
-              <button type="button" class="btn btn-sm btn-gold" id="svExportCsvBtn">Export Non-Aman CSV</button>
-              <button type="button" class="btn btn-sm btn-gold" id="svExportPdfBtn">Download PDF</button>
-            </div>
-          </div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <input type="text" id="svSearch" placeholder="Cari Nopol atau Customer..." />
+          <select id="svStatusFilter">
+            <option value="">Semua Status</option>
+            <option value="late">TELAT</option>
+            <option value="urgent">MENDESAK / DUE 10K KM</option>
+            <option value="warn">WASPADA (31–60 hr)</option>
+            <option value="ok">AMAN</option>
+          </select>
+        </div>
 
-          <div class="form-grid" style="margin-bottom:10px;">
-            <input type="text" id="svSearch" placeholder="Cari Nopol atau Customer..." />
-            <select id="svStatusFilter">
-              <option value="">Semua Status</option>
-              <option value="late">TELAT</option>
-              <option value="urgent">MENDESAK / DUE 10K KM</option>
-              <option value="warn">WASPADA (31–60 hr)</option>
-              <option value="ok">AMAN</option>
-            </select>
-          </div>
-
-          <div class="table-wrap" style="max-height:460px;">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th><th>No. Polisi</th><th>Customer / Unit</th><th class="num">KM Terakhir</th><th class="num">Est. ODO Skrg</th><th>Last Service</th><th class="num">Next KM</th><th>Due Date</th><th>Sisa Hari</th><th>Status</th><th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="svTbody"></tbody>
-            </table>
-          </div>
+        <div class="table-wrap" style="max-height:70vh;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>No. Polisi</th><th>Customer / Unit</th><th class="num">KM Terakhir</th><th class="num">Est. ODO Skrg</th><th>Last Service</th><th class="num">Next KM</th><th>Due Date</th><th>Sisa Hari</th><th>Status</th><th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="svTbody"></tbody>
+          </table>
         </div>
       </div>
     `;
@@ -525,19 +529,21 @@ window.KallaModReminders = (() => {
     tbody.innerHTML = rows.slice(0, 300).map((r, i) => `
       <tr class="${r.st.rowCls}">
         <td>${i + 1}</td>
-        <td><strong>${esc(r.plateNumber)}</strong></td>
+        <td class="nowrap"><strong>${esc(r.plateNumber)}</strong></td>
         <td>${esc(r.unitName || r.brandType || '-')}</td>
-        <td class="num">${formatNumber(r.lastServiceKm)}</td>
-        <td class="num" style="color:${r.st.estKmOver ? 'var(--kalla-red)' : 'var(--text-muted)'};">${r.st.estCurrentKm ? formatNumber(r.st.estCurrentKm) : '-'}${r.st.estKmOver ? '<br><small>Tembus 10K!</small>' : ''}</td>
-        <td>${formatDateId(r.lastServiceDate)}</td>
-        <td class="num">${formatNumber(r.st.dueKm)}</td>
-        <td>${r.st.dueDt ? formatDateId(r.st.dueDt) : '-'}</td>
-        <td>${fmtDaysText(r.st.days)}</td>
-        <td><span class="badge ${r.st.cls}">${r.st.label}</span></td>
-        <td class="btn-row" style="gap:4px;flex-wrap:nowrap;">
-          <button type="button" class="btn btn-sm btn-primary" data-sv-renew="${esc(r.id)}" title="Tandai service selesai hari ini &amp; reset +10rb km / +6 bln">Selesai</button>
-          <button type="button" class="btn btn-sm" data-sv-edit="${esc(r.id)}">Edit</button>
-          <button type="button" class="btn btn-sm btn-danger" data-sv-del="${esc(r.id)}">Hapus</button>
+        <td class="num nowrap">${formatNumber(r.lastServiceKm)}</td>
+        <td class="num nowrap" style="color:${r.st.estKmOver ? 'var(--kalla-red)' : 'var(--text-muted)'};">${r.st.estCurrentKm ? formatNumber(r.st.estCurrentKm) : '-'}${r.st.estKmOver ? '<br><small>Tembus 10K!</small>' : ''}</td>
+        <td class="nowrap">${formatDateId(r.lastServiceDate)}</td>
+        <td class="num nowrap">${formatNumber(r.st.dueKm)}</td>
+        <td class="nowrap">${r.st.dueDt ? formatDateId(r.st.dueDt) : '-'}</td>
+        <td class="nowrap">${fmtDaysText(r.st.days)}</td>
+        <td class="nowrap"><span class="badge ${r.st.cls}">${r.st.label}</span></td>
+        <td class="nowrap">
+          <div class="btn-row" style="gap:4px;flex-wrap:nowrap;">
+            <button type="button" class="btn btn-sm btn-primary" data-sv-renew="${esc(r.id)}" title="Tandai service selesai hari ini &amp; reset +10rb km / +6 bln">Selesai</button>
+            <button type="button" class="btn btn-sm" data-sv-edit="${esc(r.id)}">Edit</button>
+            <button type="button" class="btn btn-sm btn-danger" data-sv-del="${esc(r.id)}">Hapus</button>
+          </div>
         </td>
       </tr>
     `).join('');

@@ -1584,7 +1584,7 @@ window.KallaModHistori = (() => {
             </select>
           </div>
 
-          <div class="table-wrap" style="max-height:460px;">
+          <div class="table-wrap" style="max-height:70vh;">
             <table>
               <thead>
                 <tr>
@@ -1639,7 +1639,7 @@ window.KallaModHistori = (() => {
           </div>
           <div style="margin-top:12px;">
             <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Riwayat RPR / SPK Unit Ini</div>
-            <div class="table-wrap" style="max-height:280px;">
+            <div class="table-wrap" style="max-height:420px;">
               <table>
                 <thead>
                   <tr>
@@ -1697,7 +1697,7 @@ window.KallaModHistori = (() => {
               <option value="std">Revenue Logistik: Target Closing (60jt/30jt/25jt/10jt)</option>
             </select>
           </div>
-          <div class="table-wrap" style="max-height:420px;margin-bottom:14px;">
+          <div class="table-wrap" style="max-height:66vh;margin-bottom:14px;">
             <table>
               <thead>
                 <tr>
@@ -1720,7 +1720,7 @@ window.KallaModHistori = (() => {
           </div>
 
           <div class="card-title" style="font-size:13px;margin:10px 0 6px;">Maintenance Performance &mdash; Unit Logistik (Per Kategori &amp; Nopol)</div>
-          <div class="table-wrap" style="max-height:380px;">
+          <div class="table-wrap" style="max-height:66vh;">
             <table>
               <thead>
                 <tr>
@@ -1758,7 +1758,7 @@ window.KallaModHistori = (() => {
           </div>
 
           <div class="card-title" style="font-size:12.5px;margin-bottom:6px;">1. Analisa Customer Rental dengan Rasio Biaya &gt; 1,0%</div>
-          <div class="table-wrap" style="max-height:420px;margin-bottom:14px;">
+          <div class="table-wrap" style="max-height:66vh;margin-bottom:14px;">
             <table>
               <thead>
                 <tr>
@@ -1778,7 +1778,7 @@ window.KallaModHistori = (() => {
           </div>
 
           <div class="card-title" style="font-size:12.5px;margin-bottom:6px;">2. Analisa Unit Logistik dengan Rasio Biaya &gt; 1,0%</div>
-          <div class="table-wrap" style="max-height:380px;">
+          <div class="table-wrap" style="max-height:66vh;">
             <table>
               <thead>
                 <tr>
