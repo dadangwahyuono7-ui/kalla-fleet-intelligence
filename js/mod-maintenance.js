@@ -3,13 +3,14 @@ window.KallaModMaintenance = (() => {
   const { formatRp, formatNumber, num, esc, copyText, printDocument, toast } = window.KallaUtils;
 
   const CATEGORY_MAP = {
-    lcgc:         { label: 'LCGC / Hatchback (Ayla, Agya, Brio)', cpkNormal: 90,  tireDefault: 650000,  defaultTires: 4 },
-    mpv_kecil:    { label: 'MPV Kecil (Avanza, Xenia, Ertiga)',    cpkNormal: 110, tireDefault: 900000,  defaultTires: 4 },
-    mpv_suv:      { label: 'MPV Medium / SUV (Innova, Fortuner)',  cpkNormal: 130, tireDefault: 1200000, defaultTires: 4 },
-    pickup:       { label: 'Pickup / Double Cabin (Hilux, Triton)',cpkNormal: 140, tireDefault: 1100000, defaultTires: 4 },
-    light_truck:  { label: 'Light Truck (Engkel / Canter / Elf)',  cpkNormal: 180, tireDefault: 1800000, defaultTires: 6 },
-    medium_truck: { label: 'Medium Truck (Fuso / Fighter)',        cpkNormal: 220, tireDefault: 2500000, defaultTires: 6 },
-    heavy_truck:  { label: 'Heavy Truck / Tronton (Axor / FN)',    cpkNormal: 260, tireDefault: 3500000, defaultTires: 10 }
+    lcgc:          { label: 'LCGC / Hatchback (Ayla, Agya, Brio)',          cpkNormal: 90,  tireDefault: 650000,  defaultTires: 4, note: 'Part kecil, ringan, biaya servis paling rendah.' },
+    mpv_kecil:     { label: 'MPV Kecil (Avanza, Xenia, Ertiga)',             cpkNormal: 110, tireDefault: 900000,  defaultTires: 4, note: 'Mobil operasional paling stabil untuk corporate.' },
+    mpv_suv:       { label: 'MPV Medium / Hybrid (Innova, Veloz, Zenix)',    cpkNormal: 130, tireDefault: 1200000, defaultTires: 4, note: 'Part lebih mahal, teknologi lebih kompleks.' },
+    suv_crossover: { label: 'SUV / Crossover (HRV, Fortuner, Pajero)',       cpkNormal: 150, tireDefault: 1500000, defaultTires: 4, note: 'Biaya service & ban besar, sering di area berat.' },
+    pickup:        { label: 'Pickup / Double Cabin (L300, GranMax PU, Hilux)',cpkNormal: 140, tireDefault: 1100000, defaultTires: 4, note: 'Dipakai angkut barang, suspensi & ban cepat habis.' },
+    light_truck:   { label: 'Light Truck (Engkel – Dutro/Elf 4 roda)',       cpkNormal: 180, tireDefault: 1800000, defaultTires: 6, note: 'Beban angkut tinggi, maintenance rem & ban besar.' },
+    medium_truck:  { label: 'Medium Truck (Fuso FM, FE, FN)',                cpkNormal: 220, tireDefault: 2500000, defaultTires: 6, note: 'Gearbox, brake, dan suspensi berat.' },
+    heavy_truck:   { label: 'Heavy Truck / Tronton / Trailer',               cpkNormal: 260, tireDefault: 3500000, defaultTires: 10, note: 'Part raksasa, ban banyak, wear & tear ekstrem.' }
   };
 
   let mode = 'new'; // 'new' | 'used' | 'habit'
@@ -220,6 +221,48 @@ window.KallaModMaintenance = (() => {
                   <span class="suffix">tahun</span>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <div class="card" id="mcCpkRefCard">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Tabel Standar CPK Industri – Nasional <span class="tag">Acuan Resmi</span></div>
+                <div class="card-sub">CPK = biaya service per km (oli, jasa, part rutin) sebagai dasar kalkulator. Klik baris untuk memilih kategori unit.</div>
+              </div>
+            </div>
+
+            <div class="callout" style="margin-top:0;margin-bottom:10px;">
+              <strong>Darimana Asumsi Dasar 55 km/hari?</strong><br/>
+              Mengacu pada standar garansi/kontrak kendaraan normal <strong>20.000 km/tahun</strong> (<code>20.000 &divide; 365 hari = 54,8 &approx; 55 km/hari</code> atau &plusmn; 1.667 km/bulan).<br/>
+              <small style="color:var(--text-muted);">Batas Level: Normal &le;56 km/hr (&times;1.0) &bull; Medium 57–120 (&times;1.2) &bull; High 121–180 (&times;1.5) &bull; Very High &gt;180 km/hr (&times;2.0).</small>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Kategori Unit</th>
+                    <th class="num">Normal</th>
+                    <th class="num">Med</th>
+                    <th class="num">High</th>
+                    <th class="num">V.High</th>
+                    <th>Keterangan Singkat</th>
+                  </tr>
+                </thead>
+                <tbody id="mcCpkStdBody">
+                  ${Object.entries(CATEGORY_MAP).map(([k, v]) => `
+                    <tr data-pick-cat="${k}" style="cursor:pointer;">
+                      <td><strong>${esc(v.label)}</strong></td>
+                      <td class="num">${v.cpkNormal}</td>
+                      <td class="num">${Math.round(v.cpkNormal * 1.2)}</td>
+                      <td class="num">${Math.round(v.cpkNormal * 1.5)}</td>
+                      <td class="num">${Math.round(v.cpkNormal * 2.0)}</td>
+                      <td style="font-size:11px;color:var(--text-muted);">${esc(v.note)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -544,6 +587,9 @@ window.KallaModMaintenance = (() => {
     const lphsTireQuota = Math.max(0, num(getEl('mcLphsTireQuota').value));
 
     const cat = CATEGORY_MAP[catKey];
+    document.querySelectorAll('#mcCpkStdBody tr[data-pick-cat]').forEach(tr => {
+      tr.classList.toggle('selected', tr.getAttribute('data-pick-cat') === catKey);
+    });
     if (!cat || otr <= 0) {
       getEl('mcUnitCaption').textContent = 'Pilih kategori unit dan isi harga OTR terlebih dahulu.';
       getEl('mcBudgetPreviewHint').textContent = `Budget LPHS = ${lphsPct}% × OTR (Total selama ${years} tahun sewa).`;
@@ -1007,6 +1053,16 @@ window.KallaModMaintenance = (() => {
         getEl('mcTireQty').value = cat.defaultTires;
       }
       computeMaintenance();
+    });
+
+    document.querySelectorAll('#mcCpkStdBody tr[data-pick-cat]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const key = tr.getAttribute('data-pick-cat');
+        getEl('mcCategory').value = key;
+        const cat = CATEGORY_MAP[key];
+        if (cat) getEl('mcTireQty').value = cat.defaultTires;
+        computeMaintenance();
+      });
     });
 
     getEl('mcKmYearNew').addEventListener('input', () => {
