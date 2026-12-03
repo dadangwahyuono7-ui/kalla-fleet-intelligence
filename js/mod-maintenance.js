@@ -68,16 +68,23 @@ window.KallaModMaintenance = (() => {
                 <div class="hint" id="mcBudgetPreviewHint">Budget LPHS = 1% × OTR (Total selama masa sewa).</div>
               </div>
               <div class="field">
-                <label for="mcLphsPct">Budget LPHS (Total Selama Sewa)</label>
+                <label for="mcLphsPct">Persentase Budget LPHS</label>
                 <div class="input-wrap has-suffix">
                   <input id="mcLphsPct" type="number" value="1" step="0.1" min="0.1" />
                   <span class="suffix">% OTR</span>
                 </div>
-                <div class="hint">1% OTR dibagi rata selama durasi sewa (bukan per tahun).</div>
+                <div class="hint" id="mcLphsBasisHint">1% OTR total selama masa sewa.</div>
               </div>
             </div>
 
-            <div class="form-grid">
+            <div class="form-grid cols-3">
+              <div class="field">
+                <label for="mcLphsBasis">Basis Hitung % LPHS</label>
+                <select id="mcLphsBasis">
+                  <option value="total_contract" selected>Total Selama Sewa (1% total)</option>
+                  <option value="per_year">Per Tahun × Durasi (spt LPHS - DRAF)</option>
+                </select>
+              </div>
               <div class="field">
                 <label for="mcDuration">Durasi Sewa (Tahun)</label>
                 <select id="mcDuration">
@@ -87,7 +94,6 @@ window.KallaModMaintenance = (() => {
                   <option value="4">4 tahun</option>
                   <option value="5">5 tahun</option>
                 </select>
-                <div class="hint">Untuk hitung total kuota KM &amp; ban kontrak.</div>
               </div>
               <div class="field">
                 <label for="mcLphsTireQuota">Jatah Ban LPHS (Masa Sewa)</label>
@@ -95,7 +101,6 @@ window.KallaModMaintenance = (() => {
                   <input id="mcLphsTireQuota" type="number" value="4" min="0" />
                   <span class="suffix">pcs</span>
                 </div>
-                <div class="hint">Standar LPHS rata-rata kasih 4 ban.</div>
               </div>
             </div>
 
@@ -392,8 +397,8 @@ window.KallaModMaintenance = (() => {
                 <div class="card-sub">Siap copy ke Marketing / Management atau simpan ke daftar perbandingan merek.</div>
               </div>
               <div class="btn-row">
-                <button type="button" class="btn btn-sm btn-primary" id="mcSaveBenchBtn">+ Simpan ke Daftar Merek</button>
-                <button type="button" class="btn btn-sm" id="mcPrintBtn">Cetak / PDF</button>
+                <button type="button" class="btn btn-sm btn-primary" id="mcSaveBenchBtn">+ Tambah ke Paket Tender PDF</button>
+                <button type="button" class="btn btn-sm" id="mcPrintBtn">Cetak Unit Ini</button>
               </div>
             </div>
             <textarea id="mcWaText" class="wa-box" readonly></textarea>
@@ -520,27 +525,43 @@ window.KallaModMaintenance = (() => {
         </div>
       </div>
 
-      <!-- SAVED BRAND BENCHMARKS -->
+      <!-- MULTI-UNIT TENDER PACKAGE (1 PDF EXPORT) -->
       <div class="card" style="margin-top:12px;">
         <div class="card-head">
           <div>
-            <div class="card-title">Daftar Perbandingan Biaya Maintenance Per Merek / Tipe (Tersimpan)</div>
-            <div class="card-sub">Bandingkan biaya tahunan, CPK, dan % OTR lintas merek untuk acuan Marketing &amp; Raker.</div>
+            <div class="card-title">Daftar Unit Paket Tender / LPHS (Multi-Unit &rarr; 1 PDF Profesional) <span class="tag green">Cabang Surabaya</span></div>
+            <div class="card-sub">Tambahkan beberapa tipe unit (mis. Hilux + Avanza + Innova + Fuso) lalu klik <strong>Export 1 PDF Paket Tender</strong> untuk dikirim langsung.</div>
           </div>
-          <button type="button" class="btn btn-sm btn-danger" id="mcClearBenchBtn">Hapus Semua Daftar</button>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm btn-gold" id="mcExportTenderPdfBtn">Export 1 PDF Paket Tender</button>
+            <button type="button" class="btn btn-sm btn-danger" id="mcClearBenchBtn">Hapus Semua Daftar</button>
+          </div>
         </div>
+
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field">
+            <label for="mcTenderTitle">Nama Customer / Paket Tender (Untuk Header PDF)</label>
+            <input id="mcTenderTitle" type="text" placeholder="Contoh: Penawaran Pengadaan Armada PT ... – Periode 2027" />
+          </div>
+          <div class="field">
+            <label for="mcTeamSign">Tim Penanggung Jawab &amp; Cabang (Untuk Footer PDF)</label>
+            <input id="mcTeamSign" type="text" value="Team Maintenance Support – Cabang Surabaya" />
+          </div>
+        </div>
+
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>#</th>
                 <th>Merek / Tipe Unit</th>
-                <th>Kategori</th>
                 <th class="num">OTR</th>
-                <th class="num">KM / Tahun</th>
-                <th class="num">Maint. / Tahun</th>
-                <th class="num">CPK</th>
-                <th class="num">% OTR / Thn</th>
+                <th class="num">Sewa</th>
+                <th class="num">Kunci KM/Hr</th>
+                <th class="num">Habit Input</th>
+                <th class="num">Service Kontrak</th>
+                <th class="num">Ban Kontrak</th>
+                <th class="num">% OTR</th>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -583,8 +604,10 @@ window.KallaModMaintenance = (() => {
     const catKey = getEl('mcCategory').value;
     const otr = num(getEl('mcOtr').value);
     const lphsPct = Math.max(0.1, num(getEl('mcLphsPct').value) || 1);
+    const lphsBasis = getEl('mcLphsBasis').value;
     const years = Math.max(1, num(getEl('mcDuration').value) || 3);
     const lphsTireQuota = Math.max(0, num(getEl('mcLphsTireQuota').value));
+    const targetPctTotal = lphsBasis === 'per_year' ? lphsPct * years : lphsPct;
 
     const cat = CATEGORY_MAP[catKey];
     document.querySelectorAll('#mcCpkStdBody tr[data-pick-cat]').forEach(tr => {
@@ -592,10 +615,13 @@ window.KallaModMaintenance = (() => {
     });
     if (!cat || otr <= 0) {
       getEl('mcUnitCaption').textContent = 'Pilih kategori unit dan isi harga OTR terlebih dahulu.';
-      getEl('mcBudgetPreviewHint').textContent = `Budget LPHS = ${lphsPct}% × OTR (Total selama ${years} tahun sewa).`;
+      getEl('mcLphsBasisHint').textContent = lphsBasis === 'per_year'
+        ? `${lphsPct}% OTR per tahun × ${years} thn = ${targetPctTotal.toFixed(1)}% total.`
+        : `${lphsPct}% OTR total selama ${years} tahun sewa.`;
+      getEl('mcBudgetPreviewHint').textContent = `Budget LPHS = ${targetPctTotal.toFixed(1)}% × OTR (Total ${years} tahun sewa).`;
       getEl('mcKmBadge').textContent = 'KM/thn: -';
       getEl('mcLockBanner').innerHTML = '🔒 <strong>KUNCI KUOTA KM KONTRAK:</strong> Pilih kategori &amp; isi OTR untuk melihat batas KM/hari &amp; total KM selama masa sewa.';
-      getEl('mcLblTotalBudget').innerHTML = `Total Budget Sewa (<span id="mcLblPct1">${lphsPct}</span>% OTR • ${years} Thn)`;
+      getEl('mcLblTotalBudget').innerHTML = `Total Budget Sewa (<span id="mcLblPct1">${targetPctTotal.toFixed(1)}</span>% OTR • ${years} Thn)`;
       getEl('mcOutLphsTotal').textContent = 'Rp 0';
       getEl('mcOutLphsBudget').innerHTML = 'Rp 0 <small>/thn</small>';
       getEl('mcOutMaxKmDay').innerHTML = '0 <small>km/hr</small>';
@@ -609,7 +635,7 @@ window.KallaModMaintenance = (() => {
       getEl('mcOutKmKontrak').innerHTML = '0 <small>km</small>';
       getEl('mcOutTireGap').innerHTML = '0 <small>pcs</small>';
       getEl('mcOutKmDay').innerHTML = '0 <small>km/hr</small>';
-      getEl('mcOutPctOtrLbl').textContent = `% OTR Selama ${years} Thn (Target ≤ ${lphsPct}%)`;
+      getEl('mcOutPctOtrLbl').textContent = `% OTR Selama ${years} Thn (Target ≤ ${targetPctTotal.toFixed(1)}%)`;
       getEl('mcOutPctOtr').textContent = '0.00%';
       getEl('mcNewTbody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);">Belum ada perhitungan.</td></tr>';
       getEl('mcHabitRefTbody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-dim);">Belum ada referensi habit.</td></tr>';
@@ -629,10 +655,12 @@ window.KallaModMaintenance = (() => {
     const minSvcRule = getEl('mcMinSvcRule').value;
 
     getEl('mcTireSetHint').textContent = `Satuan ${formatRp(tirePrice)}/pcs → 1 set (${tireQty} ban) = ${formatRp(tirePrice * tireQty)}`;
+    getEl('mcLphsBasisHint').textContent = lphsBasis === 'per_year'
+      ? `${lphsPct}%/thn × ${years} thn = ${targetPctTotal.toFixed(1)}% total sewa (spt sheet LPHS - DRAF).`
+      : `${lphsPct}% OTR total selama ${years} tahun sewa.`;
 
     const tireCostPerKm = (tireMode === 'per_set' ? tireQty : 1) * (tirePrice / tireLife);
-    // 1% OTR is TOTAL budget across the entire rental duration (NOT per year!)
-    const lphsBudgetTotal = otr * (lphsPct / 100);
+    const lphsBudgetTotal = otr * (targetPctTotal / 100);
     const lphsBudgetYear = lphsBudgetTotal / years;
     const cpkAgainstLphs = lphsScope === 'service_only' ? cpkBase : (cpkBase + tireCostPerKm);
     const maxKmContractLphs = cpkAgainstLphs > 0 ? lphsBudgetTotal / cpkAgainstLphs : 0;
@@ -640,8 +668,8 @@ window.KallaModMaintenance = (() => {
     const maxKmDayLphs = maxKmContractLphs / (years * 365);
 
     getEl('mcBudgetPreviewHint').textContent = `Total ${years} thn = ${formatRp(lphsBudgetTotal)} (≈ ${formatRp(lphsBudgetYear)}/thn)`;
-    getEl('mcUnitCaption').textContent = `${unitName} (${cat.label}) • OTR: ${formatRp(otr)} • Budget ${lphsPct}% (${years} Thn): ${formatRp(lphsBudgetTotal)}`;
-    getEl('mcLblTotalBudget').innerHTML = `Total Budget Sewa (<span id="mcLblPct1">${lphsPct}</span>% OTR • ${years} Thn)`;
+    getEl('mcUnitCaption').textContent = `${unitName} (${cat.label}) • OTR: ${formatRp(otr)} • Budget ${targetPctTotal.toFixed(1)}% (${years} Thn): ${formatRp(lphsBudgetTotal)}`;
+    getEl('mcLblTotalBudget').innerHTML = `Total Budget Sewa (<span id="mcLblPct1">${targetPctTotal.toFixed(1)}</span>% OTR • ${years} Thn)`;
     getEl('mcOutLphsTotal').textContent = formatRp(lphsBudgetTotal);
     getEl('mcOutLphsBudget').innerHTML = `${formatRp(lphsBudgetYear)} <small>/thn</small>`;
     getEl('mcOutMaxKmDay').innerHTML = `${maxKmDayLphs.toFixed(1)} <small>km/hr</small>`;
@@ -650,7 +678,7 @@ window.KallaModMaintenance = (() => {
 
     const tireLockKm = lphsTireQuota > 0 ? (lphsTireQuota / (tireMode === 'per_set' ? tireQty : 1)) * tireLife : 0;
     const tireLockDay = tireLockKm / years / 365;
-    getEl('mcLockBanner').innerHTML = `🔒 <strong>KUNCI KUOTA KM AGAR MENYENTUH BUDGET ${lphsPct}% OTR SELAMA ${years} THN (${formatRp(lphsBudgetTotal)} total ≈ ${formatRp(lphsBudgetYear)}/thn):</strong> Unit hanya boleh jalan <strong>${maxKmDayLphs.toFixed(1)} km/hari</strong> (${formatNumber(Math.round(maxKmYearLphs))} km/thn → Total <strong>${formatNumber(Math.round(maxKmContractLphs))} km</strong> selama ${years} thn, pada CPK ${formatRp(cpkAgainstLphs)}/km). <br><small style="color:#cbd5e1;">Batas jatah ${lphsTireQuota} ban (@ ${formatNumber(tireLife)} km/ganti) = maks. ${formatNumber(Math.round(tireLockKm))} km / ${years} thn (≈ ${tireLockDay.toFixed(1)} km/hr).</small>`;
+    getEl('mcLockBanner').innerHTML = `🔒 <strong>KUNCI KUOTA KM AGAR MENYENTUH BUDGET ${targetPctTotal.toFixed(1)}% OTR SELAMA ${years} THN (${formatRp(lphsBudgetTotal)} total ≈ ${formatRp(lphsBudgetYear)}/thn):</strong> Unit hanya boleh jalan <strong>${maxKmDayLphs.toFixed(1)} km/hari</strong> (${formatNumber(Math.round(maxKmYearLphs))} km/thn → Total <strong>${formatNumber(Math.round(maxKmContractLphs))} km</strong> selama ${years} thn, pada CPK ${formatRp(cpkAgainstLphs)}/km). <br><small style="color:#cbd5e1;">Batas jatah ${lphsTireQuota} ban (@ ${formatNumber(tireLife)} km/ganti) = maks. ${formatNumber(Math.round(tireLockKm))} km / ${years} thn (≈ ${tireLockDay.toFixed(1)} km/hr).</small>`;
 
     if (mode === 'new') {
       const kmInput = num(getEl('mcKmYearNew').value);
@@ -707,17 +735,17 @@ window.KallaModMaintenance = (() => {
       ];
       let habitRowsHtml = `
         <tr style="background:rgba(16,185,129,0.12);">
-          <td><strong>🔒 KUNCI ${lphsPct}% OTR (Pas Kuota)</strong></td>
+          <td><strong>🔒 KUNCI ${targetPctTotal.toFixed(1)}% OTR (Pas Kuota)</strong></td>
           <td class="num"><strong>${maxKmDayLphs.toFixed(1)} km/hr</strong></td>
           <td class="num"><strong>${formatNumber(Math.round(maxKmContractLphs))} km</strong></td>
           <td class="num"><strong>${formatRp(lphsBudgetTotal)}</strong><br><small style="color:var(--text-dim);">(${formatRp(lphsBudgetYear)}/thn)</small></td>
-          <td class="num">${lphsPct.toFixed(2)}%</td>
+          <td class="num">${targetPctTotal.toFixed(2)}%</td>
           <td class="num"><strong>${lockedBanKontrak.toFixed(1)} pcs</strong><br><small style="color:var(--text-dim);">(${lockedFullSwaps}× ganti = ${lockedBanPenuh} ban)</small></td>
           <td><span class="badge badge-green">Batas Kunci Kontrak</span></td>
         </tr>
       `;
       const waRefLines = [
-        `- 🔒 KUNCI ${lphsPct}% OTR: Maks ${maxKmDayLphs.toFixed(1)} km/hr (${formatNumber(Math.round(maxKmContractLphs))} km/${years}thn) → Budget PAS ${formatRp(lphsBudgetTotal)} total`
+        `- 🔒 KUNCI ${targetPctTotal.toFixed(1)}% OTR: Maks ${maxKmDayLphs.toFixed(1)} km/hr (${formatNumber(Math.round(maxKmContractLphs))} km/${years}thn) → Budget PAS ${formatRp(lphsBudgetTotal)} total`
       ];
 
       habitRefs.forEach(hr => {
@@ -734,11 +762,11 @@ window.KallaModMaintenance = (() => {
         const gapBanRef = banKontrakPcs - lphsTireQuota;
 
         let badge = '';
-        if (pctCompare > lphsPct * 1.2 || gapBanRef > 0.5) {
+        if (pctCompare > targetPctTotal * 1.2 || gapBanRef > 0.5) {
           const notes = [];
-          if (pctCompare > lphsPct) notes.push(`Over ${lphsPct}% LPHS`);
+          if (pctCompare > targetPctTotal) notes.push(`Over ${targetPctTotal.toFixed(1)}% LPHS`);
           if (gapBanRef > 0.5) notes.push(`Kurang ${gapBanRef.toFixed(1)} pcs ban`);
-          badge = `<span class="badge ${pctCompare > lphsPct * 1.2 || gapBanRef >= 4 ? 'badge-red' : 'badge-yellow'}">${notes.join(' • ')}</span>`;
+          badge = `<span class="badge ${pctCompare > targetPctTotal * 1.2 || gapBanRef >= 4 ? 'badge-red' : 'badge-yellow'}">${notes.join(' • ')}</span>`;
         } else {
           badge = '<span class="badge badge-green">Masuk LPHS &amp; Jatah Ban</span>';
         }
@@ -780,7 +808,7 @@ window.KallaModMaintenance = (() => {
         ? `<span style="color:var(--kalla-red);">Kurang ${gapTirePcs.toFixed(1)} pcs</span>`
         : `<span style="color:var(--kalla-emerald-bright);">Cukup (${Math.abs(gapTirePcs).toFixed(1)} sisa)</span>`;
       getEl('mcOutKmDay').innerHTML = `${Math.round(kmDay)} <small>km/hr</small>`;
-      getEl('mcOutPctOtrLbl').textContent = `% OTR Selama ${years} Thn (Target ≤ ${lphsPct}%)`;
+      getEl('mcOutPctOtrLbl').textContent = `% OTR Selama ${years} Thn (Target ≤ ${targetPctTotal.toFixed(1)}%)`;
       getEl('mcOutPctOtr').textContent = `${normalComparePct.toFixed(2)}%`;
       getEl('mcNewTbody').innerHTML = tbodyHtml;
       getEl('mcHabitRefTbody').innerHTML = habitRowsHtml;
@@ -788,26 +816,29 @@ window.KallaModMaintenance = (() => {
       const box = getEl('mcStatusCallout');
       const scopeLabel = lphsScope === 'service_only' ? 'Service saja (Ban terpisah)' : 'Service + Ban gabungan';
       const maxKmText = `${maxKmDayLphs.toFixed(1)} km/hari (${formatNumber(Math.round(maxKmContractLphs))} km / ${years} thn)`;
-      if (normalComparePct <= lphsPct && gapTirePcs <= 0) {
+      const minSvcNote = minSvcRule === 'min_6mo' && maxKmYearLphs < 20000
+        ? ` Catatan SOP: servis berkala min. 6 bulan (setara 20.000 km/thn ≈ ${formatRp(cpkBase * 20000)}/thn).`
+        : '';
+      if (normalComparePct <= targetPctTotal && gapTirePcs <= 0) {
         box.className = 'callout ok';
-        box.textContent = `[${scopeLabel}] Masuk budget LPHS ${lphsPct}% OTR selama ${years} thn (${formatRp(lphsBudgetTotal)}) & jatah ${lphsTireQuota} ban cukup. Batas kunci kuota: ≤ ${maxKmText}.`;
+        box.textContent = `[${scopeLabel}] Masuk budget LPHS ${targetPctTotal.toFixed(1)}% OTR selama ${years} thn (${formatRp(lphsBudgetTotal)}) & jatah ${lphsTireQuota} ban cukup. Batas kunci kuota: ≤ ${maxKmText}.${minSvcNote}`;
       } else {
-        box.className = gapTirePcs > 0 || normalComparePct > lphsPct * 1.2 ? 'callout danger' : 'callout warn';
+        box.className = gapTirePcs > 0 || normalComparePct > targetPctTotal * 1.2 ? 'callout danger' : 'callout warn';
         const banMsg = gapTirePcs > 0
           ? `Jatah LPHS ${lphsTireQuota} ban KURANG ${gapTirePcs.toFixed(1)} pcs (${fullTireSwaps}× ganti penuh = ${fullTirePcs} ban di ${formatNumber(totalKmContract)} km, defisit ≈ ${formatRp(gapTirePcs * tirePrice)}).`
           : `Jatah ${lphsTireQuota} ban cukup.`;
-        const svcMsg = normalComparePct > lphsPct
-          ? `Biaya ${years} thn mencapai ${normalComparePct.toFixed(2)}% OTR (melebihi plafon ${lphsPct}% = ${formatRp(lphsBudgetTotal)}; batas kunci kuota = ${maxKmText}).`
-          : `Biaya ${years} thn ${normalComparePct.toFixed(2)}% OTR (Masuk plafon ${lphsPct}%).`;
-        box.textContent = `[${scopeLabel}] ${svcMsg} ${banMsg}`;
+        const svcMsg = normalComparePct > targetPctTotal
+          ? `Biaya ${years} thn mencapai ${normalComparePct.toFixed(2)}% OTR (melebihi plafon ${targetPctTotal.toFixed(1)}% = ${formatRp(lphsBudgetTotal)}; batas kunci kuota = ${maxKmText}).`
+          : `Biaya ${years} thn ${normalComparePct.toFixed(2)}% OTR (Masuk plafon ${targetPctTotal.toFixed(1)}%).`;
+        box.textContent = `[${scopeLabel}] ${svcMsg} ${banMsg}${minSvcNote}`;
       }
 
       const cpkEffNormal = kmYear > 0 ? normalResult.totYear / kmYear : 0;
       getEl('mcWaText').value = [
-        `🧮 *KUNCI KUOTA KM LPHS (${lphsPct}% OTR SELAMA ${years} THN) & BAN AKTUAL*`,
+        `🧮 *KUNCI KUOTA KM LPHS (${targetPctTotal.toFixed(1)}% OTR SELAMA ${years} THN) & BAN AKTUAL*`,
         `Merek/Tipe     : ${unitName} (${cat.label})`,
         `OTR            : ${formatRp(otr)}`,
-        `Budget ${lphsPct}% OTR : *${formatRp(lphsBudgetTotal)}* total ${years} thn (≈ ${formatRp(lphsBudgetYear)}/thn)`,
+        `Budget ${targetPctTotal.toFixed(1)}% OTR : *${formatRp(lphsBudgetTotal)}* total ${years} thn (≈ ${formatRp(lphsBudgetYear)}/thn)`,
         `🔒 *KUNCI KM KONTRAK:* Wajib / Maks. *${maxKmDayLphs.toFixed(1)} km/hari* (${formatNumber(Math.round(maxKmYearLphs))} km/thn → Total *${formatNumber(Math.round(maxKmContractLphs))} km* selama ${years} thn)`,
         ``,
         `📍 *Simulasi Habit Input (${Math.round(kmDay)} km/hari):*`,
@@ -820,16 +851,31 @@ window.KallaModMaintenance = (() => {
         `📊 *Referensi Kuota Kunci vs Habit Lapangan (${years} Thn):*`,
         ...waRefLines,
         ``,
-        `📌 *KOMITMEN LPHS:* Budget ${lphsPct}% OTR selama ${years} thn (${formatRp(lphsBudgetTotal)}) hanya cukup untuk total jalan *${formatNumber(Math.round(maxKmContractLphs))} km* (${maxKmDayLphs.toFixed(1)} km/hari). Jika user jalan ${Math.round(kmDay)} km/hari (${formatNumber(totalKmContract)} km/${years} thn), jatah ban wajib *${Math.ceil(totalTirePcsContract)} pcs* dan budget/tarif wajib menyesuaikan.`
+        `📌 *KOMITMEN LPHS:* Budget ${targetPctTotal.toFixed(1)}% OTR selama ${years} thn (${formatRp(lphsBudgetTotal)}) hanya cukup untuk total jalan *${formatNumber(Math.round(maxKmContractLphs))} km* (${maxKmDayLphs.toFixed(1)} km/hari). Jika user jalan ${Math.round(kmDay)} km/hari (${formatNumber(totalKmContract)} km/${years} thn), jatah ban wajib *${Math.ceil(totalTirePcsContract)} pcs* dan budget/tarif wajib menyesuaikan.`
       ].join('\n');
 
-      getEl('mcMgmtDynamicBox').innerHTML = `<strong>3. Simulasi Cek Cepat BD &harr; User (${esc(unitName)} • ${years} Thn):</strong><br/><em>&ldquo;Dengan budget standar ${lphsPct}% OTR (${formatRp(lphsBudgetTotal)} / ${years} thn), kuota optimal unit hanya <strong>${maxKmDayLphs.toFixed(1)} km/hari</strong> (${formatNumber(Math.round(maxKmContractLphs))} km). Jika habit pemakaian user di lapangan mencapai <strong>${Math.round(kmDay)} km/hari</strong> (${formatNumber(totalKmContract)} km / ${years} thn), maka estimasi budget service-nya menjadi <strong>${formatRp(normalResult.svcTotal)}</strong> (${(normalResult.svcTotal / otr * 100).toFixed(2)}% OTR) dan kebutuhan ban menjadi <strong>${totalTirePcsContract.toFixed(1)} pcs</strong> (${fullTireSwaps}× ganti penuh = ${fullTirePcs} ban vs jatah awal ${lphsTireQuota} ban).&rdquo;</em>`;
+      getEl('mcMgmtDynamicBox').innerHTML = `<strong>3. Simulasi Cek Cepat BD &harr; User (${esc(unitName)} • ${years} Thn):</strong><br/><em>&ldquo;Dengan budget standar ${targetPctTotal.toFixed(1)}% OTR (${formatRp(lphsBudgetTotal)} / ${years} thn), kuota optimal unit hanya <strong>${maxKmDayLphs.toFixed(1)} km/hari</strong> (${formatNumber(Math.round(maxKmContractLphs))} km). Jika habit pemakaian user di lapangan mencapai <strong>${Math.round(kmDay)} km/hari</strong> (${formatNumber(totalKmContract)} km / ${years} thn), maka estimasi budget service-nya menjadi <strong>${formatRp(normalResult.svcTotal)}</strong> (${(normalResult.svcTotal / otr * 100).toFixed(2)}% OTR) dan kebutuhan ban menjadi <strong>${totalTirePcsContract.toFixed(1)} pcs</strong> (${fullTireSwaps}× ganti penuh = ${fullTirePcs} ban vs jatah awal ${lphsTireQuota} ban).&rdquo;</em>`;
 
       latestSnapshot = {
         unitName,
         category: cat.label,
         otr,
+        years,
+        lphsPct: targetPctTotal,
+        lphsBudgetTotal,
+        maxKmDay: maxKmDayLphs,
+        maxKmContract: maxKmContractLphs,
+        kmDay,
         kmYear,
+        totalKmContract,
+        svcTotal: normalResult.svcTotal,
+        svcYear: normalResult.svcYear,
+        tirePcsContract: totalTirePcsContract,
+        tireCostContract,
+        fullTireSwaps,
+        fullTirePcs,
+        lphsTireQuota,
+        tireLife,
         maintYear: normalResult.totYear,
         cpk: cpkEffNormal,
         pctOtr: normalComparePct
@@ -875,52 +921,67 @@ window.KallaModMaintenance = (() => {
         ? `<span style="color:var(--kalla-red);">Kurang ${gapTirePcs.toFixed(1)} pcs</span>`
         : `<span style="color:var(--kalla-emerald-bright);">Cukup</span>`;
       getEl('mcOutKmDay').innerHTML = `${Math.round(kmDay)} <small>km/hr</small>`;
-      getEl('mcOutPctOtrLbl').textContent = `% OTR Selama ${years} Thn (Target ≤ ${lphsPct}%)`;
+      getEl('mcOutPctOtrLbl').textContent = `% OTR Selama ${years} Thn (Target ≤ ${targetPctTotal.toFixed(1)}%)`;
       getEl('mcOutPctOtr').textContent = `${pctCompare.toFixed(2)}%`;
 
       getEl('mcUsedTbody').innerHTML = `
         <tr><td>Level Habit Pemakaian</td><td class="num"><strong>${lvl.name}</strong> (${Math.round(kmDay)} km/hr &bull; ×${lvl.mult.toFixed(1)})</td></tr>
-        <tr><td>Budget LPHS (${lphsPct}% OTR • ${years} Thn) [${scopeLabel}]</td><td class="num"><strong>${formatRp(lphsBudgetTotal)}</strong> (${formatRp(lphsBudgetYear)}/thn • Maks ${maxKmDayLphs.toFixed(1)} km/hr)</td></tr>
+        <tr><td>Budget LPHS (${targetPctTotal.toFixed(1)}% OTR • ${years} Thn) [${scopeLabel}]</td><td class="num"><strong>${formatRp(lphsBudgetTotal)}</strong> (${formatRp(lphsBudgetYear)}/thn • Maks ${maxKmDayLphs.toFixed(1)} km/hr)</td></tr>
         <tr><td>Service Rekomendasi (${years} Thn • ${svcObj.svcCount.toFixed(1)}×/thn)</td><td class="num">${formatRp(svcTotal)} (${formatRp(svcYear)}/thn)</td></tr>
         <tr><td>Kebutuhan Ban Kontrak (${years} thn @ ${formatNumber(tireLife)} km)</td><td class="num">${totalTirePcsContract.toFixed(1)} pcs (${fullTireSwaps}× ganti = ${fullTirePcs} ban) vs Jatah ${lphsTireQuota}</td></tr>
         <tr><td><strong>Total Maint + Ban (${years} Thn)</strong></td><td class="num"><strong>${formatRp(totYear * years)}</strong> (${formatRp(totYear)}/thn)</td></tr>
-        <tr><td>Selisih ${years} Thn vs Budget LPHS ${lphsPct}% OTR</td><td class="num" style="color:${diffLphs > 0 ? 'var(--kalla-red)' : 'var(--kalla-emerald-bright)'};">${diffLphs > 0 ? '+' : ''}${formatRp(diffLphs)}</td></tr>
+        <tr><td>Selisih ${years} Thn vs Budget LPHS ${targetPctTotal.toFixed(1)}% OTR</td><td class="num" style="color:${diffLphs > 0 ? 'var(--kalla-red)' : 'var(--kalla-emerald-bright)'};">${diffLphs > 0 ? '+' : ''}${formatRp(diffLphs)}</td></tr>
         <tr><td>% OTR Selama ${years} Thn (${lphsScope === 'service_only' ? 'Service saja' : 'Service+Ban'})</td><td class="num">${pctCompare.toFixed(2)}%</td></tr>
       `;
 
       const box = getEl('mcStatusCallout');
-      if (pctCompare <= lphsPct) {
+      if (pctCompare <= targetPctTotal) {
         box.className = 'callout ok';
-        box.textContent = `[${scopeLabel}] Used Car habit ${lvl.name} (${Math.round(kmDay)} km/hr) → ${pctCompare.toFixed(2)}% OTR selama ${years} thn. Masih masuk plafon LPHS ${lphsPct}% OTR (${formatRp(lphsBudgetTotal)}).`;
-      } else if (pctCompare <= lphsPct * 1.2) {
+        box.textContent = `[${scopeLabel}] Used Car habit ${lvl.name} (${Math.round(kmDay)} km/hr) → ${pctCompare.toFixed(2)}% OTR selama ${years} thn. Masih masuk plafon LPHS ${targetPctTotal.toFixed(1)}% OTR (${formatRp(lphsBudgetTotal)}).`;
+      } else if (pctCompare <= targetPctTotal * 1.2) {
         box.className = 'callout warn';
-        box.textContent = `[${scopeLabel}] Used Car habit ${lvl.name} (${Math.round(kmDay)} km/hr) → ${pctCompare.toFixed(2)}% OTR selama ${years} thn. Melebihi batas ${lphsPct}% (${maxKmDayLphs.toFixed(1)} km/hr); perlu penyesuaian tarif.`;
+        box.textContent = `[${scopeLabel}] Used Car habit ${lvl.name} (${Math.round(kmDay)} km/hr) → ${pctCompare.toFixed(2)}% OTR selama ${years} thn. Melebihi batas ${targetPctTotal.toFixed(1)}% (${maxKmDayLphs.toFixed(1)} km/hr); perlu penyesuaian tarif.`;
       } else {
         box.className = 'callout danger';
-        box.textContent = `[${scopeLabel}] Used Car habit ${lvl.name} (${Math.round(kmDay)} km/hr) → ${pctCompare.toFixed(2)}% OTR selama ${years} thn (+${formatRp(diffLphs)} di atas plafon ${lphsPct}% = ${formatRp(lphsBudgetTotal)}). Wajib tambah budget / adjust harga sewa atau batasi KM ≤ ${maxKmDayLphs.toFixed(1)} km/hr!`;
+        box.textContent = `[${scopeLabel}] Used Car habit ${lvl.name} (${Math.round(kmDay)} km/hr) → ${pctCompare.toFixed(2)}% OTR selama ${years} thn (+${formatRp(diffLphs)} di atas plafon ${targetPctTotal.toFixed(1)}% = ${formatRp(lphsBudgetTotal)}). Wajib tambah budget / adjust harga sewa atau batasi KM ≤ ${maxKmDayLphs.toFixed(1)} km/hr!`;
       }
 
       getEl('mcWaText').value = [
-        `🧮 *ANALISA LPHS USED CAR (${lphsPct}% OTR SELAMA ${years} THN) & HABIT KM*`,
+        `🧮 *ANALISA LPHS USED CAR (${targetPctTotal.toFixed(1)}% OTR SELAMA ${years} THN) & HABIT KM*`,
         `Merek/Tipe     : ${unitName}`,
-        `OTR            : ${formatRp(otr)} | Budget LPHS ${lphsPct}% (${years} thn): ${formatRp(lphsBudgetTotal)} (${formatRp(lphsBudgetYear)}/thn)`,
+        `OTR            : ${formatRp(otr)} | Budget LPHS ${targetPctTotal.toFixed(1)}% (${years} thn): ${formatRp(lphsBudgetTotal)} (${formatRp(lphsBudgetYear)}/thn)`,
         `ODO Aktual     : ${formatNumber(odo)} km (Umur ${age} thn)`,
         `Habit Aktual   : ${formatNumber(kmYear)} km/thn (${Math.round(kmDay)} km/hr • Level ${lvl.name})`,
         ``,
         `Kebutuhan Selama ${years} Thn : ${formatRp(totYear * years)} (Service ${formatRp(svcTotal)} + Ban ${formatRp(tire.costYear * years)})`,
         `- CPK Efektif : ${formatRp(cpkEff)}/km | % OTR (${years} thn): ${pctCompare.toFixed(2)}%`,
-        `- Kunci Kuota ${lphsPct}% OTR hanya cukup sampai *${maxKmDayLphs.toFixed(1)} km/hari* (${formatNumber(Math.round(maxKmContractLphs))} km/${years} thn)`,
+        `- Kunci Kuota ${targetPctTotal.toFixed(1)}% OTR hanya cukup sampai *${maxKmDayLphs.toFixed(1)} km/hari* (${formatNumber(Math.round(maxKmContractLphs))} km/${years} thn)`,
         ``,
         `📌 *Catatan:* ${box.textContent}`
       ].join('\n');
 
-      getEl('mcMgmtDynamicBox').innerHTML = `<strong>3. Simulasi Cek Cepat BD &harr; User (${esc(unitName)} • Used Car):</strong><br/><em>&ldquo;Berdasarkan ODO aktual, habit unit ini adalah <strong>${Math.round(kmDay)} km/hari</strong> (${formatNumber(kmYear)} km/thn). Pada plafon ${lphsPct}% OTR (${formatRp(lphsBudgetTotal)} / ${years} thn), kuota standarnya <strong>${maxKmDayLphs.toFixed(1)} km/hari</strong>. Dengan habit aktual tersebut, estimasi kebutuhan service ${years} thn adalah <strong>${formatRp(svcTotal)}</strong> (${(svcTotal / otr * 100).toFixed(2)}% OTR) dan kebutuhan ban <strong>${totalTirePcsContract.toFixed(1)} pcs</strong>.&rdquo;</em>`;
+      getEl('mcMgmtDynamicBox').innerHTML = `<strong>3. Simulasi Cek Cepat BD &harr; User (${esc(unitName)} • Used Car):</strong><br/><em>&ldquo;Berdasarkan ODO aktual, habit unit ini adalah <strong>${Math.round(kmDay)} km/hari</strong> (${formatNumber(kmYear)} km/thn). Pada plafon ${targetPctTotal.toFixed(1)}% OTR (${formatRp(lphsBudgetTotal)} / ${years} thn), kuota standarnya <strong>${maxKmDayLphs.toFixed(1)} km/hari</strong>. Dengan habit aktual tersebut, estimasi kebutuhan service ${years} thn adalah <strong>${formatRp(svcTotal)}</strong> (${(svcTotal / otr * 100).toFixed(2)}% OTR) dan kebutuhan ban <strong>${totalTirePcsContract.toFixed(1)} pcs</strong>.&rdquo;</em>`;
 
       latestSnapshot = {
         unitName,
         category: `${cat.label} (Used)`,
         otr,
+        years,
+        lphsPct: targetPctTotal,
+        lphsBudgetTotal,
+        maxKmDay: maxKmDayLphs,
+        maxKmContract: maxKmContractLphs,
+        kmDay,
         kmYear,
+        totalKmContract,
+        svcTotal,
+        svcYear,
+        tirePcsContract: totalTirePcsContract,
+        tireCostContract: tire.costYear * years,
+        fullTireSwaps,
+        fullTirePcs,
+        lphsTireQuota,
+        tireLife,
         maintYear: totYear,
         cpk: cpkEff,
         pctOtr: pctCompare
@@ -997,22 +1058,31 @@ window.KallaModMaintenance = (() => {
     const tbody = getEl('mcBenchBody');
     const items = window.KallaStore.getBenchmarks();
     if (!items.length) {
-      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-dim);">Belum ada merek tersimpan. Hitung 1 unit lalu klik "+ Simpan ke Daftar Merek".</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--text-dim);">Belum ada unit dalam paket tender. Hitung unit di atas lalu klik "+ Tambah ke Paket Tender PDF".</td></tr>';
       return;
     }
-    tbody.innerHTML = items.map((it, idx) => `
-      <tr>
-        <td>${idx + 1}</td>
-        <td><strong>${esc(it.unitName)}</strong></td>
-        <td>${esc(it.category)}</td>
-        <td class="num">${formatRp(it.otr)}</td>
-        <td class="num">${formatNumber(it.kmYear)} km</td>
-        <td class="num"><strong>${formatRp(it.maintYear)}</strong></td>
-        <td class="num">${formatRp(it.cpk)}/km</td>
-        <td class="num"><span class="badge ${it.pctOtr < 1 ? 'badge-green' : it.pctOtr <= 1.2 ? 'badge-yellow' : 'badge-red'}">${it.pctOtr.toFixed(2)}%</span></td>
-        <td><button type="button" class="btn btn-sm btn-danger" data-del-bench="${idx}">Hapus</button></td>
-      </tr>
-    `).join('');
+    tbody.innerHTML = items.map((it, idx) => {
+      const yrs = it.years || 3;
+      const kmD = it.kmDay != null ? Math.round(it.kmDay) : Math.round((it.kmYear || 20000) / 365);
+      const maxD = it.maxKmDay != null ? it.maxKmDay.toFixed(1) : '-';
+      const svcTot = it.svcTotal != null ? it.svcTotal : (it.maintYear || 0) * yrs;
+      const tirePcs = it.tirePcsContract != null ? `${it.tirePcsContract.toFixed(1)} pcs` : '-';
+      const targetPct = it.lphsPct || 1;
+      return `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${esc(it.unitName)}</strong><br><small style="color:var(--text-dim);">${esc(it.category)}</small></td>
+          <td class="num">${formatRp(it.otr)}</td>
+          <td class="num">${yrs} Thn</td>
+          <td class="num" style="color:var(--kalla-emerald-bright);"><strong>${maxD} km/hr</strong><br><small style="color:var(--text-dim);">${it.maxKmContract ? formatNumber(Math.round(it.maxKmContract)) + ' km' : ''}</small></td>
+          <td class="num">${kmD} km/hr<br><small style="color:var(--text-dim);">${formatNumber(Math.round(it.totalKmContract || (it.kmYear || 0) * yrs))} km</small></td>
+          <td class="num"><strong>${formatRp(svcTot)}</strong><br><small style="color:var(--text-dim);">${formatRp(it.svcYear || svcTot / yrs)}/thn</small></td>
+          <td class="num">${tirePcs}<br><small style="color:var(--text-dim);">${it.tireCostContract != null ? formatRp(it.tireCostContract) : ''}</small></td>
+          <td class="num"><span class="badge ${it.pctOtr <= targetPct ? 'badge-green' : it.pctOtr <= targetPct * 1.2 ? 'badge-yellow' : 'badge-red'}">${it.pctOtr.toFixed(2)}%</span></td>
+          <td><button type="button" class="btn btn-sm btn-danger" data-del-bench="${idx}">Hapus</button></td>
+        </tr>
+      `;
+    }).join('');
 
     tbody.querySelectorAll('[data-del-bench]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1023,6 +1093,192 @@ window.KallaModMaintenance = (() => {
         renderBenchmarks();
       });
     });
+  }
+
+  function exportTenderPdf(items) {
+    if (!items || !items.length) {
+      toast('Tambahkan minimal 1 unit ke Paket Tender atau hitung unit terlebih dahulu.', true);
+      return;
+    }
+    const tenderTitle = (getEl('mcTenderTitle').value || '').trim() || 'Analisa Budget Maintenance & Kuota KM LPHS (Multi-Unit)';
+    const teamSign = (getEl('mcTeamSign').value || '').trim() || 'Team Maintenance Support – Cabang Surabaya';
+
+    let sumOtr = 0, sumSvc = 0, sumTire = 0, sumLphs = 0;
+    const rowsHtml = items.map((it, idx) => {
+      const yrs = it.years || 3;
+      const lphsPctVal = it.lphsPct || 1;
+      const lphsTot = it.lphsBudgetTotal != null ? it.lphsBudgetTotal : (it.otr * lphsPctVal / 100);
+      const kmD = it.kmDay != null ? Math.round(it.kmDay) : Math.round((it.kmYear || 20000) / 365);
+      const totKm = it.totalKmContract != null ? it.totalKmContract : (it.kmYear || 20000) * yrs;
+      const maxD = it.maxKmDay != null ? it.maxKmDay.toFixed(1) : '-';
+      const maxKmC = it.maxKmContract != null ? formatNumber(Math.round(it.maxKmContract)) + ' km' : '-';
+      const svcTot = it.svcTotal != null ? it.svcTotal : (it.maintYear || 0) * yrs;
+      const svcYr = it.svcYear != null ? it.svcYear : svcTot / yrs;
+      const tirePcs = it.tirePcsContract != null ? it.tirePcsContract.toFixed(1) + ' pcs' : '-';
+      const tireCost = it.tireCostContract != null ? it.tireCostContract : 0;
+      const statusTxt = it.pctOtr <= lphsPctVal ? 'Masuk Kuota LPHS' : 'Perlu Penyesuaian Habit/Tarif';
+
+      sumOtr += it.otr || 0;
+      sumSvc += svcTot;
+      sumTire += tireCost;
+      sumLphs += lphsTot;
+
+      return `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${esc(it.unitName)}</strong><br><small style="color:#475569;">${esc(it.category)}</small></td>
+          <td class="num">${formatRp(it.otr)}</td>
+          <td class="num">${yrs} Thn</td>
+          <td class="num">${formatRp(lphsTot)}<br><small style="color:#475569;">(${lphsPctVal.toFixed(1)}% OTR)</small></td>
+          <td class="num" style="background:#f0fdf4;"><strong>${maxD} km/hr</strong><br><small style="color:#166534;">${maxKmC}</small></td>
+          <td class="num">${kmD} km/hr<br><small style="color:#475569;">${formatNumber(Math.round(totKm))} km</small></td>
+          <td class="num"><strong>${formatRp(svcTot)}</strong><br><small style="color:#475569;">${formatRp(svcYr)}/thn</small></td>
+          <td class="num">${tirePcs}<br><small style="color:#475569;">${formatRp(tireCost)}</small></td>
+          <td class="num"><strong>${it.pctOtr.toFixed(2)}%</strong></td>
+          <td>${statusTxt}</td>
+        </tr>
+      `;
+    }).join('');
+
+    const cpkRefHtml = Object.values(CATEGORY_MAP).map(v => `
+      <tr>
+        <td>${esc(v.label)}</td>
+        <td class="num">${v.cpkNormal}</td>
+        <td class="num">${Math.round(v.cpkNormal * 1.2)}</td>
+        <td class="num">${Math.round(v.cpkNormal * 1.5)}</td>
+        <td class="num">${Math.round(v.cpkNormal * 2.0)}</td>
+        <td>${esc(v.note)}</td>
+      </tr>
+    `).join('');
+
+    const win = window.open('', '_blank');
+    if (!win) {
+      toast('Popup diblokir browser. Izinkan popup untuk cetak PDF.', true);
+      return;
+    }
+    const todayStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+    win.document.write(`<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8" />
+<title>${esc(tenderTitle)} – ${esc(teamSign)}</title>
+<style>
+  @page { size: A4 landscape; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 0; padding: 16px 20px; font-size: 11px; line-height: 1.4; }
+  .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #006837; padding-bottom: 10px; margin-bottom: 12px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand img { height: 46px; width: auto; object-fit: contain; }
+  .brand h1 { margin: 0; font-size: 17px; color: #006837; letter-spacing: 0.4px; }
+  .brand .sub { font-size: 11px; color: #475569; margin-top: 2px; }
+  .doc-meta { text-align: right; font-size: 11px; color: #334155; }
+  .doc-meta .badge-cabang { display: inline-block; background: #006837; color: #fff; font-weight: bold; padding: 3px 9px; border-radius: 4px; font-size: 10px; margin-bottom: 4px; }
+  .banner { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #006837; padding: 8px 12px; border-radius: 4px; margin-bottom: 12px; }
+  h2 { font-size: 12.5px; margin: 14px 0 6px; color: #006837; text-transform: uppercase; border-left: 4px solid #eab308; padding-left: 8px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 10.5px; }
+  th, td { border: 1px solid #cbd5e1; padding: 5px 6px; text-align: left; vertical-align: top; }
+  th { background: #0f172a; color: #fff; font-weight: 700; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.tot-row td { background: #f1f5f9; font-weight: bold; border-top: 2px solid #0f172a; }
+  .two-col { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; margin-top: 8px; }
+  .notes-box { background: #f8fafc; border: 1px solid #cbd5e1; padding: 9px 11px; border-radius: 5px; font-size: 10.5px; }
+  .notes-box ul { margin: 5px 0 0 16px; padding: 0; }
+  .notes-box li { margin-bottom: 4px; }
+  .sign-row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 18px; padding-top: 10px; border-top: 1px solid #cbd5e1; }
+  .sign-box { text-align: center; min-width: 260px; }
+  .sign-space { height: 42px; }
+  .sign-name { font-weight: bold; font-size: 11.5px; color: #006837; border-top: 1px solid #334155; padding-top: 4px; }
+  @media print { body { padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style></head><body>
+  <div class="header">
+    <div class="brand">
+      <img src="assets/logo-kalla.png" alt="KALLA" onerror="this.style.display='none'" />
+      <div>
+        <h1>KALLA TRANSPORT &amp; LOGISTICS</h1>
+        <div class="sub">Rekomendasi Budget Maintenance, Kebutuhan Ban &amp; Kuota KM LPHS (Per 1 Unit / Tipe)</div>
+      </div>
+    </div>
+    <div class="doc-meta">
+      <div class="badge-cabang">CABANG SURABAYA</div><br/>
+      <strong>Perihal:</strong> ${esc(tenderTitle)}<br/>
+      <strong>Tanggal:</strong> ${esc(todayStr)}
+    </div>
+  </div>
+
+  <div class="banner">
+    <strong>Ringkasan Paket (${items.length} Tipe Unit):</strong> Dokumen ini menyajikan estimasi kebutuhan biaya perawatan periodik (10.000 KM / 6 bulan) dan pergantian ban (tiap 40.000 KM) untuk masing-masing tipe unit beserta batas kuota KM harian agar sesuai dengan plafon budget LPHS.
+  </div>
+
+  <h2>1. Rekapitulasi Perhitungan Per Tipe Unit</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>No</th>
+        <th>Merek / Tipe Unit</th>
+        <th class="num">OTR (Rp)</th>
+        <th class="num">Durasi</th>
+        <th class="num">Plafon LPHS</th>
+        <th class="num">Kunci Kuota LPHS</th>
+        <th class="num">Est. Habit User</th>
+        <th class="num">Service Kontrak</th>
+        <th class="num">Ban Kontrak</th>
+        <th class="num">% OTR</th>
+        <th>Rekomendasi</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml}
+      <tr class="tot-row">
+        <td colspan="2">Total Nilai Referensi (${items.length} Tipe Unit, @ 1 Unit)</td>
+        <td class="num">${formatRp(sumOtr)}</td>
+        <td>-</td>
+        <td class="num">${formatRp(sumLphs)}</td>
+        <td>-</td>
+        <td>-</td>
+        <td class="num">${formatRp(sumSvc)}</td>
+        <td class="num">${formatRp(sumTire)}</td>
+        <td>-</td>
+        <td>Sum per 1 unit/tipe</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="two-col">
+    <div>
+      <h2>2. Acuan Standar CPK Industri Nasional</h2>
+      <table>
+        <thead>
+          <tr><th>Kategori Unit</th><th class="num">Normal</th><th class="num">Med</th><th class="num">High</th><th class="num">V.High</th><th>Keterangan</th></tr>
+        </thead>
+        <tbody>${cpkRefHtml}</tbody>
+      </table>
+    </div>
+    <div>
+      <h2>3. Ketentuan Teknis &amp; Dasar Asumsi</h2>
+      <div class="notes-box">
+        <ul>
+          <li><strong>Asal Asumsi Standar 55 km/hari:</strong> Mengacu pada pemakaian wajar kendaraan 20.000 km/tahun (&divide; 365 hari &approx; 54,8 km/hari). Level: Normal &le;56, Medium 57–120, High 121–180, Very High &gt;180 km/hari.</li>
+          <li><strong>Pola Biaya Periodik:</strong> Service mengikuti interval 10.000 KM / 6 bulan dan ban tiap 40.000 KM (bukan biaya tetap bulanan), sehingga total biaya sewa mengikuti KM aktual di lapangan.</li>
+          <li><strong>Acuan LPHS &amp; Ban:</strong> Angka di atas dihitung per 1 unit untuk masing-masing tipe. Apabila habit pemakaian user melebihi batas kuota LPHS, tim BD/Marketing dapat menyesuaikan budget service &amp; jatah ban sesuai rekomendasi habit.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="sign-row">
+    <div style="font-size:10px;color:#64748b;">
+      Dokumen internal untuk koordinasi Business Development, Marketing &amp; Management.<br/>
+      Dihasilkan melalui KALLA Fleet &amp; Maintenance Intelligence Suite V2.
+    </div>
+    <div class="sign-box">
+      <div style="font-size:10.5px;color:#475569;">Disiapkan oleh,</div>
+      <div class="sign-space"></div>
+      <div class="sign-name">${esc(teamSign)}</div>
+      <div style="font-size:10px;color:#475569;">KALLA Transport &amp; Logistics</div>
+    </div>
+  </div>
+</body></html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 300);
   }
 
   function setMode(nextMode) {
@@ -1117,7 +1373,7 @@ window.KallaModMaintenance = (() => {
     });
 
     [
-      'mcUnitName', 'mcOtr', 'mcLphsPct', 'mcDuration', 'mcLphsTireQuota', 'mcCpkCustom',
+      'mcUnitName', 'mcOtr', 'mcLphsPct', 'mcLphsBasis', 'mcDuration', 'mcLphsTireQuota', 'mcCpkCustom',
       'mcTirePrice', 'mcTireMode', 'mcTireQty', 'mcTireLife',
       'mcLphsScope', 'mcMinSvcRule',
       'mcOdo', 'mcUnitAge'
@@ -1169,26 +1425,28 @@ window.KallaModMaintenance = (() => {
     });
 
     getEl('mcClearBenchBtn').addEventListener('click', () => {
-      if (!confirm('Hapus semua daftar perbandingan merek tersimpan?')) return;
+      if (!confirm('Hapus semua daftar unit dalam paket tender?')) return;
       window.KallaStore.saveBenchmarks([]);
       renderBenchmarks();
     });
 
+    getEl('mcExportTenderPdfBtn').addEventListener('click', () => {
+      const saved = window.KallaStore.getBenchmarks();
+      if (saved.length) {
+        exportTenderPdf(saved);
+      } else if (latestSnapshot) {
+        exportTenderPdf([latestSnapshot]);
+      } else {
+        toast('Tambahkan minimal 1 tipe unit ke Paket Tender atau hitung unit terlebih dahulu.', true);
+      }
+    });
+
     getEl('mcPrintBtn').addEventListener('click', () => {
-      const html = `
-        <p><strong>${esc(getEl('mcUnitCaption').textContent)}</strong></p>
-        <div style="background:#f0fdf4;border:1px solid #86efac;padding:10px;border-radius:6px;margin-bottom:10px;">
-          ${getEl('mcLockBanner').innerHTML}
-        </div>
-        <pre style="font-family:monospace;white-space:pre-wrap;background:#f8fafc;padding:12px;border:1px solid #cbd5e1;border-radius:6px;">${esc(getEl('mcWaText').value)}</pre>
-        <h2>Panduan Hitung Mandiri BD &amp; Marketing</h2>
-        <div style="background:#f8fafc;border:1px solid #cbd5e1;padding:10px;border-radius:6px;">
-          <p><strong>1. Pola Biaya Periodik:</strong> Service berjalan periodik (10.000 KM / 6 Bln) &amp; ban tiap 40.000 KM — total biaya mengikuti KM aktual selama masa sewa.</p>
-          <p><strong>2. Validasi Habit User:</strong> Apabila pemakaian user melebihi batas kuota 1% OTR, tim BD/Marketing dapat mengonfirmasi KM/hari user lalu memilih level rekomendasi yang sesuai.</p>
-          <p>${getEl('mcMgmtDynamicBox').innerHTML}</p>
-        </div>
-      `;
-      printDocument('Panduan Hitung Mandiri BD & Rekomendasi Maintenance', html);
+      if (latestSnapshot) {
+        exportTenderPdf([latestSnapshot]);
+      } else {
+        toast('Isi kategori & OTR unit terlebih dahulu.', true);
+      }
     });
   }
 
