@@ -1955,5 +1955,30 @@ window.KallaModHistori = (() => {
     mounted = true;
   }
 
-  return { init };
+  function getLatestServiceRoster() {
+    if (!habitData.length) return [];
+    const res = [];
+    habitData.forEach(item => {
+      const spks = item.spkList || [];
+      const pmWithOdo = spks.find(s => s.maintType === 'Preventive' && s.date && s.odo > 0);
+      const pmOnly = spks.find(s => s.maintType === 'Preventive' && s.date);
+      const anyOdo = spks.find(s => s.date && s.odo > 0);
+      const ref = pmWithOdo || pmOnly || anyOdo || spks[0];
+      if (!ref || (!ref.date && !item.odoLast)) return;
+      res.push({
+        plateNumber: item.nopol || item.noRangka,
+        unitName: item.customer || '-',
+        brandType: (item.merk + ' ' + item.type).trim() || item.customer || '-',
+        lastServiceKm: ref.odo || item.odoLast || 0,
+        lastServiceDate: ref.date ? ref.date.toISOString().slice(0, 10) : '',
+        currentKm: item.odoLast || ref.odo || 0,
+        kmPerDay: item.kmPerDay != null ? Math.round(item.kmPerDay) : 55,
+        intervalKm: 10000,
+        intervalMonths: 6
+      });
+    });
+    return res;
+  }
+
+  return { init, getLatestServiceRoster };
 })();

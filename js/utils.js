@@ -270,41 +270,71 @@ window.KallaUtils = (() => {
   function printDocument(title, bodyHtml) {
     const win = window.open('', '_blank');
     if (!win) {
-      toast('Popup diblokir browser. Izinkan popup untuk cetak PDF.', true);
+      toast('Popup diblokir browser. Izinkan popup untuk download PDF.', true);
       return;
     }
     win.document.write(`<!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8" />
-<title>${esc(title)}</title>
+<base href="${esc(window.location.href)}" />
+<title>${esc(title)} – Team Maintenance Support Cabang Surabaya</title>
 <style>
-  body{font-family:Arial,sans-serif;margin:0;padding:18px;color:#111827;font-size:12px;}
-  .hdr{display:flex;align-items:center;gap:12px;border-bottom:2px solid #006837;padding-bottom:10px;margin-bottom:14px;}
-  .hdr img{height:48px;object-fit:contain;}
-  .hdr h1{margin:0;font-size:18px;color:#006837;letter-spacing:0.5px;}
-  .hdr .sub{font-size:11px;color:#4b5563;margin-top:2px;}
-  h2{font-size:13px;margin:16px 0 6px;border-left:4px solid #006837;padding-left:8px;text-transform:uppercase;}
-  table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px;}
-  th,td{border:1px solid #d1d5db;padding:5px 7px;text-align:left;}
-  th{background:#0f172a;color:#fff;}
-  td.num,th.num{text-align:right;}
-  .row-late{background:#fee2e2;}
-  .row-urgent{background:#fef3c7;}
-  .row-warning{background:#fffbeb;}
-  .foot{margin-top:14px;font-size:10px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:6px;}
+  @page { size: A4 landscape; margin: 11mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 14px 18px; color: #0f172a; font-size: 11px; line-height: 1.38; }
+  .no-print-bar { display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: #f8fafc; padding: 9px 14px; border-radius: 6px; margin-bottom: 12px; gap: 12px; }
+  .btn-dl { background: #10b981; color: #042f2e; border: none; padding: 8px 15px; border-radius: 5px; font-weight: bold; font-size: 12px; cursor: pointer; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #006837; padding-bottom: 9px; margin-bottom: 12px; }
+  .hdr-left { display: flex; align-items: center; gap: 12px; }
+  .hdr img { height: 44px; width: auto; object-fit: contain; }
+  .hdr h1 { margin: 0; font-size: 16.5px; color: #006837; letter-spacing: 0.4px; }
+  .hdr .sub { font-size: 10.5px; color: #475569; margin-top: 2px; }
+  .hdr-right { text-align: right; font-size: 10px; color: #334155; }
+  .badge-cabang { display: inline-block; background: #006837; color: #fff; font-weight: bold; padding: 3px 9px; border-radius: 4px; font-size: 9.5px; margin-bottom: 3px; }
+  h2 { font-size: 12px; margin: 12px 0 6px; border-left: 4px solid #eab308; padding-left: 8px; text-transform: uppercase; color: #006837; }
+  table { width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 10px; }
+  th, td { border: 1px solid #cbd5e1; padding: 5px 6px; text-align: left; vertical-align: top; }
+  th { background: #0f172a; color: #fff; font-weight: 700; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .row-late { background: #fee2e2; }
+  .row-urgent { background: #fef3c7; }
+  .row-warning { background: #fffbeb; }
+  .sign-row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 16px; padding-top: 8px; border-top: 1px solid #cbd5e1; page-break-inside: avoid; }
+  .sign-box { text-align: center; min-width: 260px; }
+  .sign-space { height: 36px; }
+  .sign-name { font-weight: bold; font-size: 11px; color: #006837; border-top: 1px solid #334155; padding-top: 4px; }
+  @media print { body { padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .no-print-bar { display: none !important; } }
 </style></head><body>
+  <div class="no-print-bar">
+    <div><strong>Pratinjau Dokumen PDF</strong> &mdash; Klik tombol kanan lalu pilih <strong>Destination: Save as PDF</strong>.</div>
+    <button type="button" class="btn-dl" id="pdfDownloadNowBtn" onclick="window.print()">⬇️ Download / Simpan PDF</button>
+  </div>
   <div class="hdr">
-    <img src="assets/logo-kalla.png" alt="KALLA" onerror="this.style.display='none'"/>
-    <div>
-      <h1>KALLA TRANSPORT &amp; LOGISTICS</h1>
-      <div class="sub">${esc(title)} &bull; Dicetak: ${formatDateId(new Date())}</div>
+    <div class="hdr-left">
+      <img src="assets/logo-kalla.png" alt="KALLA" onerror="this.style.display='none'" />
+      <div>
+        <h1>KALLA TRANSPORT &amp; LOGISTICS</h1>
+        <div class="sub">${esc(title)}</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="badge-cabang">CABANG SURABAYA</div><br/>
+      <strong>Dicetak:</strong> ${formatDateId(new Date())}
     </div>
   </div>
   ${bodyHtml}
-  <div class="foot">KALLA Fleet &amp; Maintenance Intelligence Suite &bull; Internal Operations</div>
+  <div class="sign-row">
+    <div style="font-size:9.5px;color:#64748b;">Dihasilkan melalui KALLA Fleet &amp; Maintenance Intelligence Suite V2.</div>
+    <div class="sign-box">
+      <div style="font-size:10px;color:#475569;">Disiapkan oleh,</div>
+      <div class="sign-space"></div>
+      <div class="sign-name">Team Maintenance Support – Cabang Surabaya</div>
+      <div style="font-size:9.5px;color:#475569;">KALLA Transport &amp; Logistics</div>
+    </div>
+  </div>
 </body></html>`);
     win.document.close();
     win.focus();
-    setTimeout(() => win.print(), 250);
+    setTimeout(() => win.print(), 280);
   }
 
   return {
