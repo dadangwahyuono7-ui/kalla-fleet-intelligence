@@ -3,7 +3,7 @@
 Integrated web suite untuk operasional **Maintenance & Logistic Support – KALLA Transport & Logistics**:
 
 1. **Maintenance & Habit Calculator (Per 1 Unit / Per Merek)**
-   - **Unit Baru**: 4 level pemakaian (`Normal ×1.0`, `Medium ×1.2`, `High ×1.5`, `Very High ×2.0`), evaluasi `% OTR/tahun`, porsi biaya vs nilai kontrak, serta pilihan kalkulasi ban (`1 pcs / umur ban` standar awal atau `Full Set × jumlah ban`).
+   - **Unit Baru**: 4 level pemakaian (`Normal ×1.0`, `Medium ×1.2`, `High ×1.5`, `Very High ×2.0`), evaluasi plafon LPHS `1% OTR/tahun`, batas komitmen maksimal `KM/hari`, serta referensi 4 skenario habit (`Normal–Very High`) agar pricing LPHS tidak keliru.
    - **Used Car Intelligence**: hitung `KM/tahun` dan `KM/hari` dari ODO & umur unit.
    - **Bandingkan Habit Antar Site (Site A vs Site B)**: audit kewajaran biaya ketika unit merek sama memiliki habit jarak tempuh harian berbeda (mis. JMTO vs site kota).
 2. **Histori SPK & Fleet Analyzer**
