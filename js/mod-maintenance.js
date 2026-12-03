@@ -408,7 +408,7 @@ window.KallaModMaintenance = (() => {
               </div>
               <div class="btn-row">
                 <button type="button" class="btn btn-sm btn-primary" id="mcSaveBenchBtn">+ Tambah ke Paket Tender PDF</button>
-                <button type="button" class="btn btn-sm" id="mcPrintBtn">Cetak Unit Ini</button>
+                <button type="button" class="btn btn-sm btn-gold" id="mcPrintBtn">Download PDF Unit Ini</button>
               </div>
             </div>
             <textarea id="mcWaText" class="wa-box" readonly></textarea>
@@ -540,10 +540,10 @@ window.KallaModMaintenance = (() => {
         <div class="card-head">
           <div>
             <div class="card-title">Daftar Unit Paket Tender / LPHS (Multi-Unit &rarr; 1 PDF Profesional) <span class="tag green">Cabang Surabaya</span></div>
-            <div class="card-sub">Tambahkan beberapa tipe unit (mis. Hilux + Avanza + Innova + Fuso) lalu klik <strong>Export 1 PDF Paket Tender</strong> untuk dikirim langsung.</div>
+            <div class="card-sub">Tambahkan beberapa tipe unit (mis. Hilux + Avanza + Innova + Fuso) lalu klik <strong>Download 1 PDF Paket Tender</strong> untuk dikirim ke Marketing / Management.</div>
           </div>
           <div class="btn-row">
-            <button type="button" class="btn btn-sm btn-gold" id="mcExportTenderPdfBtn">Export 1 PDF Paket Tender</button>
+            <button type="button" class="btn btn-sm btn-gold" id="mcExportTenderPdfBtn">Download 1 PDF Paket Tender</button>
             <button type="button" class="btn btn-sm btn-danger" id="mcClearBenchBtn">Hapus Semua Daftar</button>
           </div>
         </div>
@@ -979,6 +979,12 @@ window.KallaModMaintenance = (() => {
         fullTirePcs,
         lphsTireQuota,
         tireLife,
+        cpkBase,
+        tirePrice,
+        tireMode,
+        tireQty,
+        lphsScope,
+        minSvcRule,
         maintYear: normalResult.totYear,
         cpk: cpkEffNormal,
         pctOtr: normalComparePct
@@ -1099,6 +1105,12 @@ window.KallaModMaintenance = (() => {
         fullTirePcs,
         lphsTireQuota,
         tireLife,
+        cpkBase,
+        tirePrice,
+        tireMode,
+        tireQty,
+        lphsScope,
+        minSvcRule,
         maintYear: totYear,
         cpk: cpkEff,
         pctOtr: pctCompare
@@ -1266,6 +1278,90 @@ window.KallaModMaintenance = (() => {
       `;
     }).join('');
 
+    const habitSimHtml = items.map(it => {
+      const yrs = it.years || 3;
+      const uCpkBase = it.cpkBase || 140;
+      const uTirePrice = it.tirePrice || 1100000;
+      const uTireMode = it.tireMode || 'per_set';
+      const uTireQty = it.tireQty || 4;
+      const uTireLife = Math.max(5000, it.tireLife || 40000);
+      const uScope = it.lphsScope || 'service_only';
+      const uMinSvc = it.minSvcRule || 'min_6mo';
+      const uTireQuota = it.lphsTireQuota != null ? it.lphsTireQuota : 4;
+      const uTireCostKm = (uTireMode === 'per_set' ? uTireQty : 1) * (uTirePrice / uTireLife);
+      const uCpkLphs = uScope === 'service_only' ? uCpkBase : (uCpkBase + uTireCostKm);
+      const uOnePctTot = (it.otr || 0) * 0.01;
+      const uOnePctKm = uCpkLphs > 0 ? uOnePctTot / uCpkLphs : 0;
+      const uOnePctDay = uOnePctKm / (yrs * 365);
+      const uOnePctTire = calcTireCost(uOnePctKm / yrs, uTirePrice, uTireMode, uTireQty, uTireLife);
+      const uOnePctBan = uOnePctTire.pcsYear * yrs;
+      const uOnePctSwaps = Math.floor(uOnePctKm / uTireLife);
+
+      const tiers = [
+        { name: '🔒 Standar Min. Dealer (55 km/hr • 10rb/6bln)', kmDay: 55, mult: 1.0, rowBg: 'background:#f0fdf4;' },
+        { name: 'Habit Medium (100 km/hr • ×1.2)', kmDay: 100, mult: 1.2, rowBg: '' },
+        { name: 'Habit High (150 km/hr • ×1.5)', kmDay: 150, mult: 1.5, rowBg: '' },
+        { name: 'Habit Very High (220 km/hr • ×2.0)', kmDay: 220, mult: 2.0, rowBg: 'background:#fef2f2;' }
+      ];
+
+      const tierRows = tiers.map(t => {
+        const kmYrT = t.kmDay === 55 ? 20000 : t.kmDay * 365;
+        const kmTotT = kmYrT * yrs;
+        const svcT = calcServiceCost(kmYrT, uCpkBase, t.mult, uMinSvc);
+        const tireT = calcTireCost(kmYrT, uTirePrice, uTireMode, uTireQty, uTireLife);
+        const costTotT = (uScope === 'service_only' ? svcT.svcYear : (svcT.svcYear + tireT.costYear)) * yrs;
+        const pctT = it.otr > 0 ? (costTotT / it.otr) * 100 : 0;
+        const overOnePctT = costTotT - uOnePctTot;
+        const banPcsT = tireT.pcsYear * yrs;
+        const swapsT = Math.floor(kmTotT / uTireLife);
+        const banSetPcsT = swapsT * (uTireMode === 'per_set' ? uTireQty : 1);
+        const gapBanT = banPcsT - uTireQuota;
+        const banRiskTxt = gapBanT > 0.5 ? `Kurang ${gapBanT.toFixed(1)} pcs (${formatRp(gapBanT * uTirePrice)})` : 'Cukup';
+        return `
+          <tr style="${t.rowBg}">
+            <td><strong>${t.name}</strong></td>
+            <td class="num">${t.kmDay} km/hr</td>
+            <td class="num">${formatNumber(kmTotT)} km</td>
+            <td class="num"><strong>${formatRp(costTotT)}</strong> (${pctT.toFixed(2)}%)</td>
+            <td class="num" style="color:${overOnePctT > 0 ? '#b91c1c' : '#166534'};font-weight:bold;">${overOnePctT > 0 ? `+${formatRp(overOnePctT)}` : 'Aman'}</td>
+            <td class="num">${banPcsT.toFixed(1)} pcs (${swapsT}× ganti = ${banSetPcsT})</td>
+            <td style="color:${gapBanT > 0.5 ? '#b91c1c' : '#166534'};">${banRiskTxt}</td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <div class="unit-risk-block">
+          <div class="unit-risk-title">${esc(it.unitName)} (${esc(it.category)} • OTR ${formatRp(it.otr)} • ${yrs} Thn • Jatah LPHS ${uTireQuota} ban)</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Skenario Pemakaian Lapangan</th>
+                <th class="num">KM / Hari</th>
+                <th class="num">Total KM (${yrs} Thn)</th>
+                <th class="num">Est. Biaya (${uScope === 'service_only' ? 'Service' : 'Svc+Ban'})</th>
+                <th class="num">Potensi Over vs 1% OTR</th>
+                <th class="num">Kebutuhan Ban Kontrak</th>
+                <th>Selisih vs Jatah ${uTireQuota} Ban</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="background:#fffbeb;">
+                <td><strong>📌 Patokan Lock 1% OTR (Teori Non-6 Bln)</strong></td>
+                <td class="num"><strong>${uOnePctDay.toFixed(1)} km/hr</strong></td>
+                <td class="num"><strong>${formatNumber(Math.round(uOnePctKm))} km</strong></td>
+                <td class="num"><strong>${formatRp(uOnePctTot)}</strong> (1.00%)</td>
+                <td class="num">Rp 0 (Batas 1%)</td>
+                <td class="num">${uOnePctBan.toFixed(1)} pcs (${uOnePctSwaps}× ganti)</td>
+                <td>Batas kuota manajemen 1%</td>
+              </tr>
+              ${tierRows}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }).join('');
+
     const cpkRefHtml = Object.values(CATEGORY_MAP).map(v => `
       <tr>
         <td>${esc(v.label)}</td>
@@ -1279,47 +1375,63 @@ window.KallaModMaintenance = (() => {
 
     const win = window.open('', '_blank');
     if (!win) {
-      toast('Popup diblokir browser. Izinkan popup untuk cetak PDF.', true);
+      toast('Popup diblokir browser. Izinkan popup untuk download PDF.', true);
       return;
     }
     const todayStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
     win.document.write(`<!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8" />
+<base href="${esc(window.location.href)}" />
 <title>${esc(tenderTitle)} – ${esc(teamSign)}</title>
 <style>
-  @page { size: A4 landscape; margin: 12mm; }
+  @page { size: A4 landscape; margin: 11mm; }
   * { box-sizing: border-box; }
-  body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 0; padding: 16px 20px; font-size: 11px; line-height: 1.4; }
-  .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #006837; padding-bottom: 10px; margin-bottom: 12px; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 0; padding: 14px 18px; font-size: 10.5px; line-height: 1.38; }
+  .no-print-bar { display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: #f8fafc; padding: 9px 14px; border-radius: 6px; margin-bottom: 12px; gap: 12px; }
+  .btn-dl { background: #10b981; color: #042f2e; border: none; padding: 8px 15px; border-radius: 5px; font-weight: bold; font-size: 12px; cursor: pointer; }
+  .btn-dl:hover { background: #34d399; }
+  .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #006837; padding-bottom: 10px; margin-bottom: 10px; }
   .brand { display: flex; align-items: center; gap: 14px; }
-  .brand img { height: 46px; width: auto; object-fit: contain; }
-  .brand h1 { margin: 0; font-size: 17px; color: #006837; letter-spacing: 0.4px; }
-  .brand .sub { font-size: 11px; color: #475569; margin-top: 2px; }
-  .doc-meta { text-align: right; font-size: 11px; color: #334155; }
+  .brand img { height: 44px; width: auto; object-fit: contain; }
+  .brand h1 { margin: 0; font-size: 16.5px; color: #006837; letter-spacing: 0.4px; }
+  .brand .sub { font-size: 10.5px; color: #475569; margin-top: 2px; }
+  .doc-meta { text-align: right; font-size: 10.5px; color: #334155; }
   .doc-meta .badge-cabang { display: inline-block; background: #006837; color: #fff; font-weight: bold; padding: 3px 9px; border-radius: 4px; font-size: 10px; margin-bottom: 4px; }
-  .banner { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #006837; padding: 8px 12px; border-radius: 4px; margin-bottom: 12px; }
-  h2 { font-size: 12.5px; margin: 14px 0 6px; color: #006837; text-transform: uppercase; border-left: 4px solid #eab308; padding-left: 8px; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 10.5px; }
-  th, td { border: 1px solid #cbd5e1; padding: 5px 6px; text-align: left; vertical-align: top; }
+  .banner { background: #fffbeb; border: 1px solid #f59e0b; border-left: 4px solid #d97706; padding: 8px 12px; border-radius: 4px; margin-bottom: 10px; font-size: 10.5px; }
+  h2 { font-size: 12px; margin: 12px 0 6px; color: #006837; text-transform: uppercase; border-left: 4px solid #eab308; padding-left: 8px; }
+  .unit-risk-block { margin-bottom: 9px; page-break-inside: avoid; }
+  .unit-risk-title { font-weight: bold; font-size: 10.5px; color: #0f172a; background: #e2e8f0; padding: 4px 8px; border: 1px solid #cbd5e1; border-bottom: none; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 10px; }
+  th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; vertical-align: top; }
   th { background: #0f172a; color: #fff; font-weight: 700; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   tr.tot-row td { background: #f1f5f9; font-weight: bold; border-top: 2px solid #0f172a; }
-  .two-col { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; margin-top: 8px; }
-  .notes-box { background: #f8fafc; border: 1px solid #cbd5e1; padding: 9px 11px; border-radius: 5px; font-size: 10.5px; }
-  .notes-box ul { margin: 5px 0 0 16px; padding: 0; }
+  .two-col { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; margin-top: 8px; page-break-inside: avoid; }
+  .notes-box { background: #f8fafc; border: 1px solid #cbd5e1; padding: 8px 11px; border-radius: 5px; font-size: 10px; }
+  .notes-box ul { margin: 4px 0 0 15px; padding: 0; }
   .notes-box li { margin-bottom: 4px; }
-  .sign-row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 18px; padding-top: 10px; border-top: 1px solid #cbd5e1; }
+  .sign-row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 14px; padding-top: 8px; border-top: 1px solid #cbd5e1; page-break-inside: avoid; }
   .sign-box { text-align: center; min-width: 260px; }
-  .sign-space { height: 42px; }
-  .sign-name { font-weight: bold; font-size: 11.5px; color: #006837; border-top: 1px solid #334155; padding-top: 4px; }
-  @media print { body { padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  .sign-space { height: 38px; }
+  .sign-name { font-weight: bold; font-size: 11px; color: #006837; border-top: 1px solid #334155; padding-top: 4px; }
+  @media print {
+    body { padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .no-print-bar { display: none !important; }
+  }
 </style></head><body>
+  <div class="no-print-bar">
+    <div>
+      <strong>Pratinjau Dokumen PDF</strong> &mdash; Untuk menyimpan file PDF ke laptop/HP: klik tombol di kanan lalu pilih <strong>Destination: Save as PDF (Simpan sebagai PDF)</strong>.
+    </div>
+    <button type="button" class="btn-dl" id="pdfDownloadNowBtn" onclick="window.print()">⬇️ Download / Simpan PDF</button>
+  </div>
+
   <div class="header">
     <div class="brand">
       <img src="assets/logo-kalla.png" alt="KALLA" onerror="this.style.display='none'" />
       <div>
         <h1>KALLA TRANSPORT &amp; LOGISTICS</h1>
-        <div class="sub">Rekomendasi Budget Maintenance, Kebutuhan Ban &amp; Kuota KM LPHS (Per 1 Unit / Tipe)</div>
+        <div class="sub">Analisa Budget Maintenance, Kebutuhan Ban &amp; Pemetaan Risiko Habit Customer (Per 1 Unit / Tipe)</div>
       </div>
     </div>
     <div class="doc-meta">
@@ -1330,7 +1442,7 @@ window.KallaModMaintenance = (() => {
   </div>
 
   <div class="banner">
-    <strong>Ringkasan Paket (${items.length} Tipe Unit):</strong> Dokumen ini menyajikan estimasi kebutuhan biaya perawatan periodik (10.000 KM / 6 bulan) dan pergantian ban (tiap 40.000 KM) untuk masing-masing tipe unit beserta batas kuota KM harian agar sesuai dengan plafon budget LPHS.
+    <strong>Prinsip Operasional &amp; Mitigasi Risiko Kontrak (${items.length} Tipe Unit):</strong> Biaya perawatan periodik (10.000 KM / 6 bln) dan pergantian ban (kelipatan &plusmn;40.000 KM, berlangsung serentak sesuai jarak tempuh aktual) <strong>bergantung pada habit pemakaian customer dan tidak dapat disamaratakan sebagai angka flat</strong>. Apabila data <strong>aktual KM unit eksisting calon customer</strong> belum diperoleh sebelum kontrak berjalan dan penawaran mengacu pada batas <strong>1% OTR &amp; 4 ban</strong>, maka simulasi potensi over di bawah menjadi referensi resmi risiko operasional sejak awal kontrak.
   </div>
 
   <h2>1. Rekapitulasi Perhitungan Per Tipe Unit</h2>
@@ -1347,7 +1459,7 @@ window.KallaModMaintenance = (() => {
         <th class="num">Service Kontrak</th>
         <th class="num">Ban Kontrak</th>
         <th class="num">% OTR</th>
-        <th>Rekomendasi</th>
+        <th>Rekomendasi &amp; Catatan 1%</th>
       </tr>
     </thead>
     <tbody>
@@ -1367,9 +1479,12 @@ window.KallaModMaintenance = (() => {
     </tbody>
   </table>
 
+  <h2>2. Simulasi Potensi Over vs Plafon 1% OTR &amp; Jatah Ban (Jika Aktual KM Customer Belum Diketahui)</h2>
+  ${habitSimHtml}
+
   <div class="two-col">
     <div>
-      <h2>2. Acuan Standar CPK Industri Nasional</h2>
+      <h2>3. Acuan Standar CPK Industri Nasional</h2>
       <table>
         <thead>
           <tr><th>Kategori Unit</th><th class="num">Normal</th><th class="num">Med</th><th class="num">High</th><th class="num">V.High</th><th>Keterangan</th></tr>
@@ -1378,12 +1493,12 @@ window.KallaModMaintenance = (() => {
       </table>
     </div>
     <div>
-      <h2>3. Ketentuan Teknis &amp; Dasar Asumsi</h2>
+      <h2>4. Ketentuan Teknis &amp; Pengamanan Risiko Akhir Kontrak</h2>
       <div class="notes-box">
         <ul>
-          <li><strong>Patokan Management &amp; Aturan Dealer (55 km/hari):</strong> Mengacu jadwal wajib dealer kelipatan 10.000 km atau 6 bulan (min. 2&times;/thn tetap service walau KM belum tercapai) = 20.000 km/thn (&approx; 55 km/hari). Level: Normal &le;56, Medium 57–120, High 121–180, Very High &gt;180 km/hari.</li>
-          <li><strong>Simulasi Di Atas Standar &amp; Pola Periodik:</strong> Service mengikuti interval 10.000 KM / 6 bulan dan ban tiap 40.000 KM (bukan biaya rata bulanan), sehingga ketika habit user melampaui standar 55 km/hari, frekuensi service &amp; ban meningkat sesuai jarak tempuh aktual.</li>
-          <li><strong>Acuan LPHS &amp; Ban:</strong> Angka di atas dihitung per 1 unit untuk masing-masing tipe. Apabila habit pemakaian user melebihi batas kuota LPHS, tim BD/Marketing dapat menyesuaikan budget service &amp; jatah ban sesuai rekomendasi habit.</li>
+          <li><strong>Bergantung Habit Customer (Bukan Flat):</strong> Service berkala dealer wajib minimal tiap 10.000 km atau 6 bulan (min. 2&times;/thn = 55 km/hari), sedangkan pergantian ban mengikuti keausan aktual tiap &plusmn;40.000 km secara periodik sehingga total biaya menyesuaikan pemakaian di lapangan.</li>
+          <li><strong>Mitigasi Risiko Apabila Data KM Eksisting Tidak Tersedia:</strong> Jika tim Marketing/BD belum memperoleh data aktual kilometer eksisting calon customer namun tetap menetapkan plafon maksimal <strong>1% OTR</strong> dan jatah <strong>4 ban</strong> selama kontrak, potensi selisih over biaya &amp; ban pada Tabel 2 sudah tercatat sejak awal sebelum penandatanganan kontrak.</li>
+          <li><strong>Acuan Pengendalian Operasional:</strong> Disarankan konfirmasi estimasi KM harian &amp; medan operasi customer pada tahap awal, atau mengunci minimal kuota pada <strong>Standar Dealer (&le; 55 km/hari)</strong> dengan klausul adjustment apabila pemakaian aktual melebihi kuota kontrak.</li>
         </ul>
       </div>
     </div>
