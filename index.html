@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KALLA TRANSPORT &amp; LOGISTICS – Fleet &amp; Maintenance Intelligence V2</title>
+  <link rel="icon" type="image/png" href="assets/logo-kalla.png" />
+  <link rel="stylesheet" href="css/app.css" />
+  <!-- SheetJS for direct .xlsx / .xls support (graceful fallback to CSV when offline) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-logo-box">
+          <img src="assets/logo-kalla.png" alt="KALLA Transport &amp; Logistics" />
+        </div>
+        <div class="brand-meta">
+          <h1>KALLA TRANSPORT &amp; LOGISTICS</h1>
+          <p>Fleet, Maintenance Cost, Habit Benchmark &amp; CPK Intelligence V2</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="owner-badge">
+          <strong>DADANG WAHYUONO</strong>
+          <span>Maintenance &amp; Logistic Support</span>
+        </div>
+        <button type="button" class="status-pill" id="openSyncBtn" title="Pengaturan Backup JSON &amp; Supabase Cloud Sync">
+          <span class="dot warn" id="syncDot"></span>
+          <span id="syncLabel">Local Storage • Backup/Sync</span>
+        </button>
+      </div>
+    </header>
+
+    <nav class="nav-tabs" aria-label="Modul Utama">
+      <button type="button" class="nav-btn active" data-tab="maintenance">
+        <span class="tab-title">1. Maintenance Calculator</span>
+        <span class="tab-sub">Per Merek &bull; Used Car &bull; Habit Site</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="histori">
+        <span class="tab-title">2. Histori SPK Analyzer</span>
+        <span class="tab-sub">CSV &amp; Excel &bull; KM/Hari &bull; CPK</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="logistik">
+        <span class="tab-title">3. Logistik CPK Suite</span>
+        <span class="tab-sub">Retase vs Tonase &bull; PP &bull; Profit</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="surat">
+        <span class="tab-title">4. Reminder Surat &amp; KIR <span class="badge-count ok" id="badgeSurat">0</span></span>
+        <span class="tab-sub">Pajak, STNK 5 Thn, KIR, SIO</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="service">
+        <span class="tab-title">5. Reminder Service <span class="badge-count ok" id="badgeService">0</span></span>
+        <span class="tab-sub">Interval 10.000 KM / 6 Bulan</span>
+      </button>
+    </nav>
+
+    <main>
+      <section class="module-pane active" id="pane-maintenance"></section>
+      <section class="module-pane" id="pane-histori"></section>
+      <section class="module-pane" id="pane-logistik"></section>
+      <section class="module-pane" id="pane-surat"></section>
+      <section class="module-pane" id="pane-service"></section>
+    </main>
+  </div>
+
+  <!-- MODAL BACKUP & CLOUD SYNC -->
+  <div class="modal-backdrop" id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="syncModalTitle">Backup Data &amp; Supabase Cloud Sync</div>
+          <div class="card-sub">Simpan cadangan file JSON atau hubungkan ke project Supabase untuk sinkron antar perangkat.</div>
+        </div>
+        <button type="button" class="btn btn-sm" id="closeSyncBtn">Tutup</button>
+      </div>
+
+      <div class="callout" style="margin-bottom:12px;">
+        <strong>1. Backup / Restore File Lokal (.json)</strong><br />
+        Mengamankan semua data Reminder Surat, Reminder Service, Profil Truk, Rute, dan Daftar Merek.
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" class="btn btn-sm btn-primary" id="exportJsonBtn">Download Backup JSON</button>
+          <label class="btn btn-sm" style="cursor:pointer;">
+            Restore dari JSON <input type="file" id="importJsonInput" accept=".json" style="display:none;" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card-title" style="font-size:13px;margin-bottom:6px;">2. Pengaturan Supabase Online (Opsional)</div>
+      <form onsubmit="return false;">
+        <div class="field">
+          <label for="cfgSupaUrl">Supabase Project URL</label>
+          <input type="text" id="cfgSupaUrl" placeholder="https://xxxx.supabase.co" autocomplete="url" />
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="cfgSupaKey">Supabase Anon Public Key</label>
+            <input type="password" id="cfgSupaKey" placeholder="eyJ..." autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="cfgSupaTable">Nama Tabel</label>
+            <input type="text" id="cfgSupaTable" placeholder="kalla_ops_state" />
+          </div>
+        </div>
+      </form>
+      <div class="hint" style="margin-bottom:10px;">
+        Skema tabel Supabase minimal: kolom <code>id</code> (text primary key), <code>payload</code> (jsonb), <code>updated_at</code> (timestamptz).
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-sm" id="saveSupaBtn">Simpan Pengaturan</button>
+        <button type="button" class="btn btn-sm btn-primary" id="pushSupaBtn">Upload ke Cloud</button>
+        <button type="button" class="btn btn-sm btn-gold" id="pullSupaBtn">Ambil dari Cloud</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox"></div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/mod-maintenance.js"></script>
+  <script src="js/mod-histori.js"></script>
+  <script src="js/mod-logistik.js"></script>
+  <script src="js/mod-reminders.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
+
