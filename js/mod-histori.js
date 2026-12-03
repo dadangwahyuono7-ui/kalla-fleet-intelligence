@@ -439,7 +439,7 @@ window.KallaModHistori = (() => {
       const isExt = wbLower.includes('ext') || wbLower.includes('luar') || (!!vendor && !wbLower.includes('int'));
       const repList = repTypeRaw ? [repTypeRaw] : [];
       const tireFlag = isTireSpk(repList, reason, obs, qtyBan);
-      const isGsLuar = /(gs\s*luar|ugs\s*luar|sewa\s*ugs|sewa\s*gs)/.test(reasonUpper);
+      const isGsLuar = /(gs\s*luar|ugs\s*luar|sewa\s*ugs|sewa\s*gs|unit\s*pengganti)/i.test(reasonUpper);
 
       let rec = map.get(key);
       if (!rec) {
@@ -593,21 +593,33 @@ window.KallaModHistori = (() => {
 
       let totalKm = null, kmPerDay = null, cpk = null, odoLast = null, odoAnomaly = false;
       if (rec.odoEntries.length >= 1) {
-        const sortedOdo = [...rec.odoEntries].sort((a, b) => {
-          const ta = a.date ? a.date.getTime() : 0;
-          const tb = b.date ? b.date.getTime() : 0;
-          return ta !== tb ? ta - tb : a.odo - b.odo;
+        // Deduplicate per calendar day (keep latest timestamp / max ODO on that date) so same-day RPR updates don't inflate km/day
+        const byDay = new Map();
+        rec.odoEntries.forEach(e => {
+          const ts = e.date ? e.date.getTime() : 0;
+          const dayKey = e.date ? `${e.date.getFullYear()}-${String(e.date.getMonth() + 1).padStart(2, '0')}-${String(e.date.getDate()).padStart(2, '0')}` : `nodate-${e.odo}`;
+          const prev = byDay.get(dayKey);
+          if (!prev || ts > prev.ts || (ts === prev.ts && e.odo > prev.odo)) {
+            byDay.set(dayKey, { date: e.date, ts, odo: e.odo });
+          }
         });
+        const sortedOdo = Array.from(byDay.values()).sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : a.odo - b.odo));
         odoLast = sortedOdo[sortedOdo.length - 1].odo;
         if (sortedOdo.length >= 2) {
           const firstOdo = sortedOdo[0];
           const lastOdo = sortedOdo[sortedOdo.length - 1];
+          const odoSpanDays = firstOdo.date && lastOdo.date ? Math.round((lastOdo.date - firstOdo.date) / 86400000) : 0;
           if (lastOdo.odo > firstOdo.odo) {
-            totalKm = lastOdo.odo - firstOdo.odo;
-            cpk = rec.totalBiaya / totalKm;
-            const odoSpanDays = firstOdo.date && lastOdo.date ? Math.round((lastOdo.date - firstOdo.date) / 86400000) : 0;
-            if (odoSpanDays >= 7) kmPerDay = totalKm / odoSpanDays;
-            odoCompleteUnits++;
+            const deltaKm = lastOdo.odo - firstOdo.odo;
+            const calcDay = odoSpanDays >= 7 ? (deltaKm / odoSpanDays) : null;
+            if (calcDay != null && calcDay > 700 && odoSpanDays < 30) {
+              odoAnomaly = true;
+            } else {
+              totalKm = deltaKm;
+              cpk = rec.totalBiaya / totalKm;
+              kmPerDay = calcDay;
+              odoCompleteUnits++;
+            }
           } else if (lastOdo.odo < firstOdo.odo) {
             odoAnomaly = true;
           }
@@ -712,7 +724,7 @@ window.KallaModHistori = (() => {
     const parts = [];
 
     if (totalGs > 500000) {
-      parts.push(`Penyediaan SLA / Sewa UGS Luar senilai ${formatRp(totalGs)} (bukan kerusakan mekanikal utama) mendorong rasio % SC to Rev tampak tinggi.`);
+      parts.push(`Kepatuhan SLA Kontrak (Sewa Unit Pengganti / GS Luar senilai ${formatRp(totalGs)}): lonjakan % SC to Rev berasal dari biaya sewa unit pengganti saat unit utama perbaikan/inden bengkel resmi, bukan karena pemakaian KM tinggi atau kerusakan mekanikal berulang.`);
     }
     if (/NTT|KUPANG|BIMA|MAUMERE|ENDE|FLORES|TIKET|AKOMODASI/.test(allReasonsTxt) || /NTT|NTB/.test(groupOrUnit.wilayah || '')) {
       if (scPct > 1 && /TEKNISI|AKOMODASI|BYD|EV|VENDOR/.test(allReasonsTxt)) {
@@ -723,7 +735,7 @@ window.KallaModHistori = (() => {
       }
     }
     if (/ECU|OVERHAUL|OH |GIRBOKS|TRANSMISI|KOPLING|ANJLOK/.test(allReasonsTxt)) {
-      parts.push('Terdapat perbaikan korektif/insiden khusus bernilai besar (overhaul/komponen mayor/darurat) pada periode ini.');
+      parts.push('Terdapat perbaikan korektif/insiden khusus bernilai besar (overhaul/komponen mayor/kopling/darurat) pada periode ini.');
     }
     if (isLogistik) {
       const maxOdo = groupOrUnit.maxOdo || 0;
@@ -740,8 +752,8 @@ window.KallaModHistori = (() => {
     } else if (tcPct > 1 && !parts.length) {
       parts.push('Siklus pergantian ban reguler / medan berat mendorong rasio % TC to Rev > 1% pada periode berjalan.');
     }
-    if (groupOrUnit.extCost > groupOrUnit.scCost * 0.5 && groupOrUnit.extCost > 1000000 && !parts.length) {
-      parts.push(`Dominasi pekerjaan eksternal / vendor senilai ${formatRp(groupOrUnit.extCost)} (cek tagihan mundur atau pekerjaan bodi/spesialis).`);
+    if (groupOrUnit.extCost > groupOrUnit.totalSc * 0.5 && groupOrUnit.extCost > 1000000 && !parts.length) {
+      parts.push(`Dominasi pekerjaan vendor eksternal senilai ${formatRp(groupOrUnit.extCost)} (pekerjaan bodi, spesialis, atau klaim non-reguler).`);
     }
     if (!parts.length) {
       if (groupOrUnit.maxKmDay >= 100) {
@@ -1091,17 +1103,38 @@ window.KallaModHistori = (() => {
       return l.pctScToRev > 1 || l.pctTcToRev > 1;
     });
 
-    const renderTopSpks = spks => {
-      const top = (spks || []).slice(0, 3);
-      if (!top.length) return '<span style="color:var(--text-dim);">-</span>';
-      return top.map(s => `<div style="margin-bottom:3px;font-size:11px;">&bull; <strong>${s.date ? formatDateId(s.date) : s.noRpr}</strong>: ${formatRp(s.biaya)} <small style="color:var(--text-muted);">(${esc(s.unitLabel ? `${s.unitLabel} — ` : '')}${esc(s.reason || s.repTypes.join('/') || s.obs || s.maintType)})</small></div>`).join('');
+    const pickTopSpks = spks => {
+      const arr = spks || [];
+      const paid = arr.filter(s => s.biaya > 0);
+      return (paid.length ? paid : arr).slice(0, 3);
     };
 
+    const formatSpkSummary = (s, htmlMode) => {
+      const rsn = (s.reason || s.repTypes.join('/') || s.maintType || '').trim();
+      const obsRaw = (s.obs || '').trim();
+      const showObs = obsRaw && obsRaw.toLowerCase() !== rsn.toLowerCase();
+      const obsShort = showObs ? (obsRaw.length > 95 ? obsRaw.slice(0, 95) + '...' : obsRaw) : '';
+      const unitPrefix = s.unitLabel ? `${s.unitLabel} — ` : '';
+      const desc = `${unitPrefix}${rsn}${obsShort ? ` (${obsShort})` : ''}`;
+      if (htmlMode) {
+        return `<div style="margin-bottom:3px;font-size:11px;">&bull; <strong>${s.date ? formatDateId(s.date) : s.noRpr}</strong>: ${formatRp(s.biaya)} <small style="color:var(--text-muted);">${esc(desc)}</small></div>`;
+      }
+      return `&bull; <strong>${s.date ? formatDateId(s.date) : s.noRpr}</strong>: ${formatRp(s.biaya)} — <small>${esc(desc)}</small>`;
+    };
+
+    const renderTopSpks = spks => {
+      const top = pickTopSpks(spks);
+      if (!top.length) return '<span style="color:var(--text-dim);">-</span>';
+      return top.map(s => formatSpkSummary(s, true)).join('');
+    };
+
+    let taIdx = 0;
     document.getElementById('hsReasonRentalBody').innerHTML = rentalOver.length
       ? rentalOver.map((r, i) => {
           const reasonVal = reasonEdits[r.key] != null ? reasonEdits[r.key] : r.autoReason;
           const scO = r.pctScToRev > 1, tcO = r.pctTcToRev > 1;
           const ind = scO && tcO ? 'SC & TC > 1%' : (scO ? 'SC > 1%' : 'TC > 1%');
+          taIdx += 1;
           return `
             <tr>
               <td>${i + 1}</td>
@@ -1112,7 +1145,7 @@ window.KallaModHistori = (() => {
               <td><span class="badge badge-red">${ind}</span></td>
               <td style="font-size:11px;">${r.unitLabels.slice(0, 3).map(u => esc(u)).join('<br>') || '-'}${r.maxKmDay >= 70 ? `<br><small style="color:var(--kalla-amber);">Habit max: ${Math.round(r.maxKmDay)} km/hr</small>` : ''}</td>
               <td>${renderTopSpks(r.allSpks)}</td>
-              <td><textarea data-reason-key="${esc(r.key)}" rows="3" style="font-size:11px;min-width:210px;">${esc(reasonVal)}</textarea></td>
+              <td><textarea id="hsReasonTa_${taIdx}" name="reason_${taIdx}" data-reason-key="${esc(r.key)}" rows="3" style="font-size:11px;min-width:210px;">${esc(reasonVal)}</textarea></td>
             </tr>
           `;
         }).join('')
@@ -1123,6 +1156,7 @@ window.KallaModHistori = (() => {
           const reasonVal = reasonEdits[l.key] != null ? reasonEdits[l.key] : l.autoReason;
           const scO = l.pctScToRev > 1, tcO = l.pctTcToRev > 1;
           const ind = scO && tcO ? 'SC & TC > 1%' : (scO ? 'SC > 1%' : 'TC > 1%');
+          taIdx += 1;
           return `
             <tr>
               <td>${i + 1}</td>
@@ -1133,7 +1167,7 @@ window.KallaModHistori = (() => {
               <td><span class="badge badge-red">${ind}</span></td>
               <td style="font-size:11px;">${l.maxOdo ? `Odo: ${formatNumber(l.maxOdo)} km` : '-'}${l.maxKmDay ? `<br>Habit: ${Math.round(l.maxKmDay)} km/hr` : ''}</td>
               <td>${renderTopSpks(l.allSpks)}</td>
-              <td><textarea data-reason-key="${esc(l.key)}" rows="3" style="font-size:11px;min-width:210px;">${esc(reasonVal)}</textarea></td>
+              <td><textarea id="hsReasonTa_${taIdx}" name="reason_${taIdx}" data-reason-key="${esc(l.key)}" rows="3" style="font-size:11px;min-width:210px;">${esc(reasonVal)}</textarea></td>
             </tr>
           `;
         }).join('')
@@ -1321,6 +1355,17 @@ window.KallaModHistori = (() => {
       docSub = 'Korelasi Performa Service (SC) & Ban (TC) vs Habit User & Temuan RPR/SPK Aktual';
       const rentOver = perfData.rental.filter(r => r.pctScToRev > 1 || r.pctTcToRev > 1);
       const logOver = (perfData.logUnits || []).filter(l => l.pctScToRev > 1 || l.pctTcToRev > 1);
+      const formatPdfSpks = spks => {
+        const arr = spks || [];
+        const paid = arr.filter(s => s.biaya > 0);
+        return (paid.length ? paid : arr).slice(0, 3).map(s => {
+          const rsn = (s.reason || s.repTypes.join('/') || s.maintType || '').trim();
+          const obsRaw = (s.obs || '').trim();
+          const showObs = obsRaw && obsRaw.toLowerCase() !== rsn.toLowerCase();
+          const obsShort = showObs ? (obsRaw.length > 95 ? obsRaw.slice(0, 95) + '...' : obsRaw) : '';
+          return `&bull; <strong>${s.date ? formatDateId(s.date) : s.noRpr}</strong>: ${formatRp(s.biaya)} <small>(${esc(rsn)}${obsShort ? ` &mdash; ${esc(obsShort)}` : ''})</small>`;
+        }).join('<br>');
+      };
       const rentRows = rentOver.map((r, i) => `
         <tr>
           <td>${i + 1}</td>
@@ -1328,7 +1373,7 @@ window.KallaModHistori = (() => {
           <td class="num">${formatRp(r.avgHargaSewa)}</td>
           <td class="num" style="color:#b91c1c;font-weight:bold;">${r.pctScToRev.toFixed(2)}%</td>
           <td class="num" style="color:#b91c1c;font-weight:bold;">${r.pctTcToRev.toFixed(2)}%</td>
-          <td>${r.allSpks.slice(0, 3).map(s => `&bull; ${s.date ? formatDateId(s.date) : s.noRpr}: ${formatRp(s.biaya)} (${esc(s.reason || s.repTypes.join('/'))})`).join('<br>')}</td>
+          <td>${formatPdfSpks(r.allSpks)}</td>
           <td>${esc(reasonEdits[r.key] != null ? reasonEdits[r.key] : r.autoReason)}</td>
         </tr>
       `).join('');
@@ -1339,7 +1384,7 @@ window.KallaModHistori = (() => {
           <td class="num">${formatRp(l.avgHargaSewa)}</td>
           <td class="num" style="color:#b91c1c;font-weight:bold;">${l.pctScToRev.toFixed(2)}%</td>
           <td class="num" style="color:#b91c1c;font-weight:bold;">${l.pctTcToRev.toFixed(2)}%</td>
-          <td>${l.allSpks.slice(0, 3).map(s => `&bull; ${s.date ? formatDateId(s.date) : s.noRpr}: ${formatRp(s.biaya)} (${esc(s.reason || s.repTypes.join('/'))})`).join('<br>')}</td>
+          <td>${formatPdfSpks(l.allSpks)}</td>
           <td>${esc(reasonEdits[l.key] != null ? reasonEdits[l.key] : l.autoReason)}</td>
         </tr>
       `).join('');
