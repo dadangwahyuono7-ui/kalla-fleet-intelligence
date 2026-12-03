@@ -210,10 +210,25 @@ window.KallaUtils = (() => {
       const text = await file.text();
       return { sheetName: 'CSV', rows: parseCSV(text), sheets: ['CSV'] };
     }
+    const buf = await file.arrayBuffer();
+    // Handle HTML-table .xls exports (e.g., KALLA UMD system umd*.xls) directly via DOMParser
+    const headTxt = new TextDecoder('utf-8', { fatal: false }).decode(buf.slice(0, 400)).trimStart().toLowerCase();
+    if (headTxt.startsWith('<table') || headTxt.startsWith('<html') || headTxt.startsWith('<!doctype') || headTxt.includes('<table')) {
+      const html = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const table = doc.querySelector('table');
+      if (table) {
+        const rows = Array.from(table.querySelectorAll('tr')).map(tr =>
+          Array.from(tr.querySelectorAll('th,td')).map(td => td.textContent.replace(/\s+/g, ' ').trim())
+        ).filter(r => r.some(c => c !== ''));
+        if (rows.length > 0) {
+          return { sheetName: 'HTML Table', rows, sheets: ['HTML Table'] };
+        }
+      }
+    }
     if (!window.XLSX) {
       throw new Error('Library Excel (SheetJS) belum termuat. Gunakan file .csv atau cek koneksi internet.');
     }
-    const buf = await file.arrayBuffer();
     const wb = window.XLSX.read(buf, { type: 'array', cellDates: false });
     let chosen = wb.SheetNames[0];
     if (preferredSheetKeywords.length) {
