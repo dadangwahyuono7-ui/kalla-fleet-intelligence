@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KALLA – Dashboard Khusus Habit Service &amp; Pergantian Ban (UMD + RPR/SPK)</title>
+  <link rel="icon" type="image/png" href="assets/logo-kalla.png" />
+  <link rel="stylesheet" href="css/app.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    .habit-hero-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .upload-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    @media (max-width: 1080px) {
+      .upload-strip { grid-template-columns: 1fr; }
+    }
+    .upload-box {
+      background: var(--bg-card);
+      border: 1px dashed rgba(148, 163, 184, 0.38);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      justify-content: space-between;
+    }
+    .upload-box.ready {
+      border-style: solid;
+      border-color: rgba(16, 185, 129, 0.55);
+      background: linear-gradient(145deg, rgba(0, 104, 55, 0.16), var(--bg-card));
+    }
+    .upload-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .cust-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(335px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .cust-hl-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cust-hl-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+    .cust-hl-card.selected {
+      border-color: var(--kalla-emerald);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35);
+    }
+    .cust-hl-card.risk-ekstrem { border-left: 4px solid #ef4444; }
+    .cust-hl-card.risk-tinggi  { border-left: 4px solid #f97316; }
+    .cust-hl-card.risk-sedang  { border-left: 4px solid #eab308; }
+    .cust-hl-card.risk-rendah  { border-left: 4px solid #10b981; }
+    .cust-hl-card.risk-anom    { border-left: 4px solid #f59e0b; }
+    .cust-hl-card.risk-noodo   { border-left: 4px solid #64748b; }
+    .cust-hl-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .cust-m-box {
+      background: var(--bg-panel);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 8px;
+      padding: 7px 8px;
+    }
+    .cust-m-lbl {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .cust-m-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+    .cust-m-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+    .cust-mit-box {
+      font-size: 11px;
+      line-height: 1.38;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 7px;
+      padding: 7px 9px;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+    .bar-chart-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(140px, 1.2fr) minmax(120px, 1.8fr) auto;
+      gap: 10px;
+      align-items: center;
+      font-size: 11.5px;
+    }
+    .bar-track {
+      height: 10px;
+      background: var(--bg-panel);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+    .pill-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .badge-ekstrem { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+    .badge-tinggi  { background: rgba(249,115,22,0.18); color: #fdba74; border: 1px solid rgba(249,115,22,0.45); }
+    .badge-sedang  { background: rgba(234,179,8,0.18); color: #fde047; border: 1px solid rgba(234,179,8,0.45); }
+    .badge-rendah  { background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.45); }
+    .badge-anom    { background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
+    .badge-noodo   { background: rgba(100,116,139,0.2); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35); }
+    .pill-risk {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-logo-box">
+          <img src="assets/logo-kalla.png" alt="KALLA Transport &amp; Logistics" />
+        </div>
+        <div class="brand-meta">
+          <h1>HABIT SERVICE &amp; BAN INTELLIGENCE</h1>
+          <p>Dashboard Khusus Analisa &amp; Mitigasi Habit User / Customer / Project (UMD + RPR / SPK)</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="owner-badge">
+          <strong>DADANG WAHYUONO</strong>
+          <span>Cabang Jatimbalinus / Surabaya</span>
+        </div>
+        <a href="index.html" class="btn btn-sm">&larr; Suite Utama</a>
+        <button type="button" class="btn btn-sm btn-gold" id="hbExportCsvBtn" disabled>Export CSV</button>
+        <button type="button" class="btn btn-sm btn-primary" id="hbExportPdfBtn" disabled>Download PDF Mitigasi</button>
+        <button type="button" class="btn btn-sm btn-danger" id="hbClearBtn">Reset Data</button>
+      </div>
+    </header>
+
+    <!-- UPLOAD PANEL: ONLY UMD + RPR/SPK OR REPORTCLOSING -->
+    <section class="upload-strip" aria-label="Upload Sumber Data Real">
+      <div class="upload-box" id="boxUploadClosing">
+        <div class="upload-box-head">
+          <div>
+            <div class="card-title" style="font-size:13px;">Opsi Cepat: Upload REPORTCLOSING.xlsx</div>
+            <div class="hint" style="margin-top:2px;">1 file langsung baca sheet <code>UMD Closing*</code> + <code>Detail SPK*</code> sekaligus.</div>
+          </div>
+          <span class="tag" id="tagClosing">Opsional 1-File</span>
+        </div>
+        <div class="btn-row">
+          <label class="btn btn-sm btn-primary" style="cursor:pointer;">
+            Pilih REPORTCLOSING (.xlsx)
+            <input type="file" id="hbFileClosing" accept=".xlsx,.xls" style="display:none;" />
+          </label>
+        </div>
+      </div>
+
+      <div class="upload-box" id="boxUploadUmd">
+        <div class="upload-box-head">
+          <div>
+            <div class="card-title" style="font-size:13px;">1. Upload Data Master Unit (UMD)</div>
+            <div class="hint" style="margin-top:2px;">File <code>umd*.xls</code> sistem KALLA atau sheet <code>UMD Closing</code> (.xlsx/.csv).</div>
+          </div>
+          <span class="tag warn" id="tagUmd">Belum Diupload</span>
+        </div>
+        <div class="btn-row">
+          <label class="btn btn-sm" style="cursor:pointer;">
+            Pilih File UMD (.xls/.xlsx/.csv)
+            <input type="file" id="hbFileUmd" accept=".xls,.xlsx,.csv" style="display:none;" />
+          </label>
+        </div>
+      </div>
+
+      <div class="upload-box" id="boxUploadRpr">
+        <div class="upload-box-head">
+          <div>
+            <div class="card-title" style="font-size:13px;">2. Upload Histori RPR / SPK Service</div>
+            <div class="hint" style="margin-top:2px;">File <code>Repair Job Card (*.xlsx)</code> Odoo atau sheet <code>Detail SPK Service</code>.</div>
+          </div>
+          <span class="tag warn" id="tagRpr">Belum Diupload</span>
+        </div>
+        <div class="btn-row">
+          <label class="btn btn-sm" style="cursor:pointer;">
+            Pilih File RPR / SPK (.xlsx/.csv)
+            <input type="file" id="hbFileRpr" accept=".xlsx,.xls,.csv" style="display:none;" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN DYNAMIC WORKSPACE -->
+    <main id="hbMainContent"></main>
+  </div>
+
+  <!-- MODAL DETAIL UNIT RPR/SPK -->
+  <div class="modal-backdrop" id="hbUnitModal" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:960px;width:95%;">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="hbModalTitle">Detail Histori PM Check &amp; Ban Unit</div>
+          <div class="card-sub" id="hbModalSub">-</div>
+        </div>
+        <button type="button" class="btn btn-sm" id="hbCloseModalBtn">Tutup</button>
+      </div>
+      <div id="hbModalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox"></div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/mod-habit-dashboard.js"></script>
+</body>
+</html>
+
